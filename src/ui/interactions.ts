@@ -32,7 +32,69 @@ async function copyTextToClipboard(text: string): Promise<boolean> {
   return copied;
 }
 
+function initHeroNameFit(): () => void {
+  const heroNames = Array.from(document.querySelectorAll<HTMLElement>('.hero-name'));
+  if (heroNames.length === 0) {
+    return () => {};
+  }
+
+  const fitHeroNames = () => {
+    for (const el of heroNames) {
+      el.style.fontSize = '';
+      const parent = el.parentElement;
+      if (!parent) continue;
+
+      const parentStyle = window.getComputedStyle(parent);
+      const padLeft = parseFloat(parentStyle.paddingLeft) || 0;
+      const padRight = parseFloat(parentStyle.paddingRight) || 0;
+      const availableWidth = parent.clientWidth - padLeft - padRight;
+      if (availableWidth <= 0) continue;
+
+      if (el.scrollWidth > availableWidth) {
+        const currentFontSize = parseFloat(window.getComputedStyle(el).fontSize);
+        if (currentFontSize > 0 && el.scrollWidth > 0) {
+          const scale = (availableWidth / el.scrollWidth) * 0.99;
+          const fitted = Math.floor(currentFontSize * scale * 100) / 100;
+          el.style.fontSize = `${fitted}px`;
+        }
+      }
+    }
+  };
+
+  fitHeroNames();
+
+  const observer =
+    typeof ResizeObserver !== 'undefined'
+      ? new ResizeObserver(() => {
+          fitHeroNames();
+        })
+      : null;
+
+  if (observer) {
+    observer.observe(document.documentElement);
+    for (const el of heroNames) {
+      if (el.parentElement) {
+        observer.observe(el.parentElement);
+      }
+    }
+  }
+
+  window.addEventListener('resize', fitHeroNames);
+
+  if (document.fonts) {
+    void document.fonts.ready.then(fitHeroNames);
+    document.fonts.addEventListener('loadingdone', fitHeroNames);
+  }
+
+  return () => {
+    observer?.disconnect();
+    window.removeEventListener('resize', fitHeroNames);
+    document.fonts?.removeEventListener('loadingdone', fitHeroNames);
+  };
+}
+
 export function initInteractions(): () => void {
+  const cleanupHeroFit = initHeroNameFit();
   const emailLink = document.getElementById('email-link');
   const copyButton = document.getElementById('copy-email-btn');
   const toast = document.getElementById('copy-toast');
@@ -90,6 +152,7 @@ export function initInteractions(): () => void {
   window.addEventListener('keydown', onKeyDown);
 
   return () => {
+    cleanupHeroFit();
     emailLink?.removeEventListener('click', onEmailClick);
     copyButton?.removeEventListener('click', onCopyButtonClick);
     window.removeEventListener('keydown', onKeyDown);
