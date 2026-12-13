@@ -3,6 +3,13 @@
   "framework": "vite",
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
+  "redirects": [
+    {
+      "source": "/projects/what-your-salary-bought-in-1908",
+      "destination": "/projects/what-your-salary-bought-in-1908/",
+      "permanent": false
+    }
+  ],
   "headers": [
     {
       "source": "/(.*)",
