@@ -168,6 +168,42 @@ body {
   }
 }
 
+.projects-line {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 0.4rem;
+  text-align: center;
+  background: transparent;
+  border: none;
+}
+
+.projects-label {
+  color: var(--ink-muted);
+  font-size: 0.875rem;
+  font-weight: 400;
+  letter-spacing: -0.005em;
+}
+
+.project-link {
+  border-bottom: none;
+  text-decoration-line: underline;
+  text-decoration-style: solid;
+  text-decoration-thickness: 1px;
+  text-decoration-color: transparent;
+  text-underline-offset: 4px;
+  transition: color 160ms ease, text-decoration-color 160ms ease;
+}
+
+.project-link:hover,
+.project-link:focus-visible {
+  color: var(--ink);
+  border-bottom-color: transparent;
+  text-decoration-color: var(--ink-muted);
+  outline: none;
+}
+
 .connect-actions {
   display: flex;
   flex-wrap: wrap;
@@ -263,6 +299,7 @@ body {
   }
 
   .action-link,
+  .project-link,
   .copy-btn,
   .toast {
     transition: none;
