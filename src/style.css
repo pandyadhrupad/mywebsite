@@ -209,8 +209,9 @@ body {
   flex-wrap: wrap;
   justify-content: center;
   align-items: center;
-  gap: 0.65rem 1.25rem;
+  gap: 0.55rem 1.25rem;
   text-align: center;
+  max-width: 100%;
 }
 
 .email-group {
@@ -231,10 +232,12 @@ body {
   transition: color 160ms ease, border-color 160ms ease;
 }
 
+.phone-link,
 .x-link {
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
+  white-space: nowrap;
 }
 
 .action-link:hover,
