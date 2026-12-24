@@ -8,28 +8,28 @@ export interface ProjectCard {
 }
 
 export const projects: ProjectCard[] = [
-  // Placeholder — replace title, subtitle, and preview later
   {
     index: '[01]',
     title: 'StudentDiscounts.fyi',
     subtitle: 'Directory / Web Application',
     url: 'https://studentdiscounts.fyi',
     previewVariant: 'directory',
+    image: '/studentdiscount.png',
   },
-  // Placeholder — replace title, subtitle, and preview later
   {
     index: '[02]',
     title: 'JP Associate',
     subtitle: 'Corporate Web / Lead Capture',
     url: 'https://jpassociate.in',
     previewVariant: 'advisory',
+    image: '/jpassociate.png',
   },
-  // Placeholder — replace title, subtitle, and preview later
   {
     index: '[03]',
     title: 'SampleBox',
     subtitle: 'Product Showcase / Web Build',
     url: 'https://samplebox-two.vercel.app/',
     previewVariant: 'showcase',
+    image: '/samplewebsite.png',
   },
 ];

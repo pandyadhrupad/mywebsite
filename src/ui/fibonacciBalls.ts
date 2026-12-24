@@ -6,36 +6,21 @@ const MOBILE_COUNT = 150;
 const GOLDEN_ANGLE_FRAC = 0.61803398875;
 const GOLDEN_ANGLE_RAD = 2.3999632297;
 
-// Base delicate warm stone neutrals (rest opacity ~0.34)
-const NEUTRAL_RGB: ReadonlyArray<[number, number, number]> = [
-  [0xd8 / 255, 0xd2 / 255, 0xc9 / 255],
-  [0xc4 / 255, 0xbc / 255, 0xb0 / 255],
-  [0xac / 255, 0xa4 / 255, 0x98 / 255],
-  [0x8f / 255, 0x88 / 255, 0x7e / 255],
-];
+// Strictly neutral warm stone/grey palette — all spheres stay neutral
+const NEUTRAL_PALETTE = [0xd8d2c9, 0xc4bcb0, 0xaca498, 0x8f887e];
 
-// Vibrant spectrum rainbow palette for cursor magnet & section-header charge
-const RAINBOW_RGB: ReadonlyArray<[number, number, number]> = [
-  [0xff / 255, 0x3b / 255, 0x30 / 255],
-  [0xff / 255, 0x95 / 255, 0x00 / 255],
-  [0xff / 255, 0xcc / 255, 0x00 / 255],
-  [0x34 / 255, 0xc7 / 255, 0x59 / 255],
-  [0x00 / 255, 0xc7 / 255, 0xbe / 255],
-  [0x00 / 255, 0x7a / 255, 0xff / 255],
-  [0xaf / 255, 0x52 / 255, 0xde / 255],
-  [0xff / 255, 0x2d / 255, 0x55 / 255],
-];
+const MOON_GRAVITY = 6;
+const DROP_GRAVITY = 1350;
+const DROP_BOOST_SECONDS = 0.5;
+const CURSOR_ATTRACTION_RADIUS = 150;
 
-const REST_ALPHA = 0.34;
-const ACTIVE_ALPHA = 0.85;
-const CURSOR_RADIUS = 180;
-const MOON_GRAVITY = 24;
-const DROP_GRAVITY = 1420;
-const DROP_BOOST_SECONDS = 0.65;
+const MAX_BRUSH_POINTS = 56;
+const BRUSH_LIFETIME_MS = 650;
+const BRUSH_MAX_WIDTH = 40;
 
-interface SectionZone {
-  top: number;
-  bottom: number;
+interface SectionChamber {
+  ceilingY: number;
+  floorY: number;
   headerEl: HTMLElement | null;
 }
 
@@ -46,10 +31,6 @@ interface VacuumBall {
   docY: number;
   vx: number;
   vy: number;
-  baseColor: [number, number, number];
-  rainbowColor: [number, number, number];
-  colorMix: number;
-  opacity: number;
   scale: number;
   swirlPhase: number;
   swirlSign: number;
@@ -62,39 +43,17 @@ interface VacuumBall {
   collected: boolean;
 }
 
-const VERTEX_SHADER = `
-  attribute vec3 aColor;
-  attribute float aAlpha;
-  varying vec3 vColor;
-  varying float vAlpha;
-  varying vec3 vNormalDir;
-
-  void main() {
-    vColor = aColor;
-    vAlpha = aAlpha;
-    vNormalDir = normalize(normalMatrix * normal);
-    vec4 mvPosition = modelViewMatrix * instanceMatrix * vec4(position, 1.0);
-    gl_Position = projectionMatrix * mvPosition;
-  }
-`;
-
-const FRAGMENT_SHADER = `
-  varying vec3 vColor;
-  varying float vAlpha;
-  varying vec3 vNormalDir;
-
-  void main() {
-    float light = clamp(dot(vNormalDir, normalize(vec3(0.32, 0.65, 1.0))), 0.0, 1.0);
-    vec3 shaded = vColor * (0.90 + light * 0.14);
-    gl_FragColor = vec4(shaded, vAlpha);
-  }
-`;
+interface BrushPoint {
+  x: number;
+  docY: number;
+  bornAt: number;
+  hue: number;
+}
 
 /**
- * Three.js 250-ball (150 mobile) InstancedMesh orthographic overlay simulating
- * free-roaming moon-gravity vacuum physics across sections, sudden scroll-transition
- * gravity plunges, rainbow cursor attraction, rainbow section-header charging,
- * and final footer `#footer-lets-talk` vortex collection.
+ * Three.js 250-ball (150 mobile) strictly neutral vacuum/moon-gravity overlay bouncing
+ * across full ceiling-to-floor section chambers, paired with a smooth tapering rainbow
+ * cursor brushstroke overlay and permanent `[data-rainbow-header]` charging.
  */
 export function initFibonacciBalls(homeRoot: HTMLElement): () => void {
   const prefersReducedMotion =
@@ -119,9 +78,11 @@ export function initFibonacciBalls(homeRoot: HTMLElement): () => void {
   let isDestroyed = false;
   let width = Math.max(1, window.innerWidth);
   let height = Math.max(1, window.innerHeight);
+  let dpr = Math.min(window.devicePixelRatio || 1, 2);
 
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setPixelRatio(dpr);
   renderer.setSize(width, height, false);
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.setClearColor(0x000000, 0);
 
   const canvas = renderer.domElement;
@@ -129,25 +90,30 @@ export function initFibonacciBalls(homeRoot: HTMLElement): () => void {
   canvas.setAttribute('aria-hidden', 'true');
   document.body.appendChild(canvas);
 
+  // Dedicated lightweight 2D canvas for thick tapering rainbow brushstroke trail
+  const brushCanvas = document.createElement('canvas');
+  brushCanvas.className = 'rainbow-brush-canvas';
+  brushCanvas.setAttribute('aria-hidden', 'true');
+  brushCanvas.width = Math.round(width * dpr);
+  brushCanvas.height = Math.round(height * dpr);
+  document.body.appendChild(brushCanvas);
+
+  const brushCtx = brushCanvas.getContext('2d');
+  if (brushCtx) {
+    brushCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
   const scene = new THREE.Scene();
   const camera = new THREE.OrthographicCamera(0, width, 0, -height, -500, 500);
   camera.position.z = 200;
 
   const sharedGeometry = new THREE.SphereGeometry(1, 12, 12);
-  const colorArray = new Float32Array(MAX_COUNT * 3);
-  const alphaArray = new Float32Array(MAX_COUNT);
-  const colorAttr = new THREE.InstancedBufferAttribute(colorArray, 3);
-  const alphaAttr = new THREE.InstancedBufferAttribute(alphaArray, 1);
-  colorAttr.setUsage(THREE.DynamicDrawUsage);
-  alphaAttr.setUsage(THREE.DynamicDrawUsage);
-  sharedGeometry.setAttribute('aColor', colorAttr);
-  sharedGeometry.setAttribute('aAlpha', alphaAttr);
-
-  const material = new THREE.ShaderMaterial({
-    vertexShader: VERTEX_SHADER,
-    fragmentShader: FRAGMENT_SHADER,
+  const material = new THREE.MeshBasicMaterial({
+    color: 0xffffff,
     transparent: true,
+    opacity: 0.34,
     depthWrite: false,
+    toneMapped: false,
   });
 
   const instancedMesh = new THREE.InstancedMesh(sharedGeometry, material, MAX_COUNT);
@@ -164,35 +130,28 @@ export function initFibonacciBalls(homeRoot: HTMLElement): () => void {
   instancedMesh.count = activeCount;
 
   const balls: VacuumBall[] = [];
+  const tempColor = new THREE.Color();
   const dummy = new THREE.Object3D();
 
   for (let i = 0; i < MAX_COUNT; i++) {
     const fibFrac = (i * GOLDEN_ANGLE_FRAC) % 1;
     const sizeFrac = ((i * 13) % 21) / 20;
-    const baseRgb = NEUTRAL_RGB[i % NEUTRAL_RGB.length];
-    const rainbowRgb = RAINBOW_RGB[i % RAINBOW_RGB.length];
+    const hex = NEUTRAL_PALETTE[i % NEUTRAL_PALETTE.length];
+    tempColor.setHex(hex);
+    instancedMesh.setColorAt(i, tempColor);
+
     const radius = computeRadius(sizeFrac, width);
-
-    colorArray[i * 3] = baseRgb[0];
-    colorArray[i * 3 + 1] = baseRgb[1];
-    colorArray[i * 3 + 2] = baseRgb[2];
-    alphaArray[i] = REST_ALPHA;
-
     balls.push({
       baseSizeFrac: sizeFrac,
       radius,
       x: width * (0.04 + fibFrac * 0.92),
       docY: 120,
-      vx: ((i % 2 === 0 ? 1 : -1) * (32 + ((i * 17) % 48))),
-      vy: 0,
-      baseColor: [baseRgb[0], baseRgb[1], baseRgb[2]],
-      rainbowColor: [rainbowRgb[0], rainbowRgb[1], rainbowRgb[2]],
-      colorMix: 0,
-      opacity: REST_ALPHA,
+      vx: (i % 2 === 0 ? 1 : -1) * (55 + ((i * 17) % 115)),
+      vy: (i % 3 === 0 ? -1 : 1) * (140 + ((i * 23) % 180)),
       scale: 1,
       swirlPhase: i * GOLDEN_ANGLE_RAD,
       swirlSign: i % 2 === 0 ? 1 : -1,
-      restitution: 0.78 + fibFrac * 0.14, // lively 0.78–0.92 vacuum bounces
+      restitution: 0.9 + fibFrac * 0.08, // elastic 0.90–0.98 vacuum bounces
       laneFrac: 0.04 + fibFrac * 0.92,
       delayMs: 0,
       suckingToHeader: false,
@@ -202,9 +161,12 @@ export function initFibonacciBalls(homeRoot: HTMLElement): () => void {
     });
   }
 
+  if (instancedMesh.instanceColor) {
+    instancedMesh.instanceColor.needsUpdate = true;
+  }
   scene.add(instancedMesh);
 
-  let zones: SectionZone[] = [];
+  let chambers: SectionChamber[] = [];
   let currentStage = 0;
   let dropBoostRemaining = 0;
   let collecting = false;
@@ -212,39 +174,18 @@ export function initFibonacciBalls(homeRoot: HTMLElement): () => void {
   let pulseTimer: number | undefined;
   let maxScrollSeen = 0;
   let hasScrolledPastQuarter = false;
-  const chargedStages = new Set<number>();
-  const chargeTimeouts = new Map<HTMLElement, number>();
 
+  // Rainbow brushstroke state & cursor edge magnet
+  const brushPoints: BrushPoint[] = [];
+  let brushHadPaint = false;
+  let currentHue = 0;
+  let lastBrushX = -9999;
+  let lastBrushY = -9999;
   let mouseX = -9999;
   let mouseY = -9999;
   let mouseActive = false;
 
-  const clearRainbowCharges = () => {
-    chargeTimeouts.forEach((tid, el) => {
-      window.clearTimeout(tid);
-      el.classList.remove('is-rainbow-charged');
-    });
-    chargeTimeouts.clear();
-    chargedStages.clear();
-  };
-
-  const triggerHeaderRainbow = (el: HTMLElement | null) => {
-    if (!el || isDestroyed) return;
-    const prevTid = chargeTimeouts.get(el);
-    if (prevTid !== undefined) {
-      window.clearTimeout(prevTid);
-    }
-    el.classList.remove('is-rainbow-charged');
-    void el.offsetWidth;
-    el.classList.add('is-rainbow-charged');
-    const tid = window.setTimeout(() => {
-      el.classList.remove('is-rainbow-charged');
-      chargeTimeouts.delete(el);
-    }, 2250);
-    chargeTimeouts.set(el, tid);
-  };
-
-  const measureZones = (scrollY: number) => {
+  const measureChambers = (scrollY: number) => {
     const headerEl = document.getElementById('site-header');
     const heroEl = homeRoot.querySelector<HTMLElement>('.hero-section');
     const worksEl = homeRoot.querySelector<HTMLElement>('#works');
@@ -258,7 +199,8 @@ export function initFibonacciBalls(homeRoot: HTMLElement): () => void {
       el ? el.getBoundingClientRect().bottom + scrollY : fallback;
 
     const headerBottom = headerEl ? Math.max(0, headerEl.getBoundingClientRect().bottom + scrollY) : 78;
-    const heroBottom = Math.max(headerBottom + 320, getBottom(heroEl, height));
+    const heroTop = heroEl ? Math.max(headerBottom, heroEl.getBoundingClientRect().top + scrollY) : headerBottom;
+    const heroBottom = Math.max(heroTop + 320, getBottom(heroEl, height));
     const worksTop = getTop(worksEl, heroBottom);
     const worksBottom = Math.max(worksTop + 320, getBottom(worksEl, worksTop + 600));
     const servicesTop = getTop(servicesEl, worksBottom);
@@ -268,30 +210,30 @@ export function initFibonacciBalls(homeRoot: HTMLElement): () => void {
     const ctaTop = getTop(ctaEl, faqBottom);
     const ctaBottom = Math.max(ctaTop + 280, getBottom(ctaEl, ctaTop + 480));
 
-    zones = [
+    chambers = [
       {
-        top: headerBottom,
-        bottom: Math.max(headerBottom + 280, worksTop - 6),
+        ceilingY: heroTop,
+        floorY: heroBottom,
         headerEl: null,
       },
       {
-        top: worksTop,
-        bottom: Math.max(worksTop + 280, servicesTop - 6),
+        ceilingY: worksTop,
+        floorY: worksBottom,
         headerEl: worksEl?.querySelector<HTMLElement>('[data-rainbow-header]') ?? null,
       },
       {
-        top: servicesTop,
-        bottom: Math.max(servicesTop + 280, faqTop - 6),
+        ceilingY: servicesTop,
+        floorY: servicesBottom,
         headerEl: servicesEl?.querySelector<HTMLElement>('[data-rainbow-header]') ?? null,
       },
       {
-        top: faqTop,
-        bottom: Math.max(faqTop + 280, ctaTop - 6),
+        ceilingY: faqTop,
+        floorY: faqBottom,
         headerEl: faqEl?.querySelector<HTMLElement>('[data-rainbow-header]') ?? null,
       },
       {
-        top: ctaTop,
-        bottom: ctaBottom,
+        ceilingY: ctaTop,
+        floorY: ctaBottom,
         headerEl: ctaEl?.querySelector<HTMLElement>('[data-rainbow-header]') ?? null,
       },
     ];
@@ -299,9 +241,9 @@ export function initFibonacciBalls(homeRoot: HTMLElement): () => void {
 
   const resetFromHeaderDrop = () => {
     const scrollY = getSmoothScrollY();
-    measureZones(scrollY);
-    const heroZone = zones[0];
-    const headerBottom = heroZone ? heroZone.top : 78;
+    measureChambers(scrollY);
+    const heroChamber = chambers[0];
+    const headerBottom = heroChamber ? heroChamber.ceilingY : 78;
 
     currentStage = 0;
     dropBoostRemaining = DROP_BOOST_SECONDS;
@@ -309,7 +251,7 @@ export function initFibonacciBalls(homeRoot: HTMLElement): () => void {
     pulseTriggered = false;
     maxScrollSeen = 0;
     hasScrolledPastQuarter = false;
-    clearRainbowCharges();
+    // Note: Keep already-charged `.is-rainbow-charged` headers permanent per v2.5 spec
 
     if (pulseTimer !== undefined) {
       window.clearTimeout(pulseTimer);
@@ -325,15 +267,13 @@ export function initFibonacciBalls(homeRoot: HTMLElement): () => void {
       const spreadFrac = ((i * 29) % 47) / 47;
       b.radius = computeRadius(b.baseSizeFrac, width);
       b.x = Math.max(b.radius + 6, Math.min(width - b.radius - 6, width * b.laneFrac));
-      b.docY = Math.max(0, headerBottom - b.radius * 0.6);
-      b.vx = b.swirlSign * (45 + fibFrac * 95);
-      b.vy = 140 + spreadFrac * 260;
+      b.docY = Math.max(0, headerBottom - b.radius * 0.5);
+      b.vx = b.swirlSign * (55 + fibFrac * 120);
+      b.vy = 180 + spreadFrac * 280;
       b.delayMs = Math.round(
-        (0.5 - 0.5 * Math.cos(fibFrac * Math.PI * 2)) * 140 +
-          Math.abs(Math.sin(i * GOLDEN_ANGLE_RAD)) * 180
+        (0.5 - 0.5 * Math.cos(fibFrac * Math.PI * 2)) * 120 +
+          Math.abs(Math.sin(i * GOLDEN_ANGLE_RAD)) * 150
       );
-      b.colorMix = 0;
-      b.opacity = REST_ALPHA;
       b.scale = 1;
       b.suckingToHeader = false;
       b.suckStage = -1;
@@ -345,9 +285,9 @@ export function initFibonacciBalls(homeRoot: HTMLElement): () => void {
   const transitionToSectionStage = (nextStage: number, scrollY: number) => {
     currentStage = nextStage;
     dropBoostRemaining = DROP_BOOST_SECONDS;
-    const zone = zones[nextStage];
-    const zoneHeight = zone ? Math.max(240, zone.bottom - zone.top) : height;
-    const minVisibleTop = Math.max(zone?.top ?? scrollY, scrollY - zoneHeight * 0.25);
+    const chamber = chambers[nextStage];
+    const chamberHeight = chamber ? Math.max(240, chamber.floorY - chamber.ceilingY) : height;
+    const minVisibleTop = Math.max(chamber?.ceilingY ?? scrollY, scrollY - chamberHeight * 0.25);
 
     for (let i = 0; i < activeCount; i++) {
       const b = balls[i];
@@ -359,13 +299,13 @@ export function initFibonacciBalls(homeRoot: HTMLElement): () => void {
         b.docY = minVisibleTop + ((i * 19) % 28);
       }
 
-      // Trigger sudden downward plunge across the swarm
-      b.delayMs = Math.round(Math.abs(Math.sin(i * GOLDEN_ANGLE_RAD)) * 140);
-      b.vy = Math.max(b.vy, 240 + fibFrac * 280);
-      b.vx += b.swirlSign * (30 + (i % 7) * 8);
+      // Sudden downward plunge into next section, then bounces up to new ceiling
+      b.delayMs = Math.round(Math.abs(Math.sin(i * GOLDEN_ANGLE_RAD)) * 110);
+      b.vy = Math.max(b.vy, 320 + fibFrac * 340);
+      b.vx += b.swirlSign * (45 + (i % 7) * 10);
 
-      // Pull ~30% of balls magnetically into the new section's [data-rainbow-header]
-      if (zone?.headerEl && i % 10 < 3) {
+      // Steer ~28% of spheres into [data-rainbow-header]
+      if (chamber?.headerEl && i % 10 < 3) {
         b.suckingToHeader = true;
         b.suckStage = nextStage;
       } else {
@@ -383,13 +323,13 @@ export function initFibonacciBalls(homeRoot: HTMLElement): () => void {
       b.suckingToHeader = false;
       b.absorbedCooldown = 0;
       b.scale = Math.max(0.6, b.scale);
-      b.delayMs = (i % 11) * 16;
+      b.delayMs = (i % 11) * 14;
     }
   };
 
   const handleScrollCheck = (scrollY: number) => {
     if (isDestroyed || !homeRoot.isConnected) return;
-    measureZones(scrollY);
+    measureChambers(scrollY);
 
     if (scrollY > maxScrollSeen) {
       maxScrollSeen = scrollY;
@@ -414,7 +354,7 @@ export function initFibonacciBalls(homeRoot: HTMLElement): () => void {
       const nearBottom = scrollY >= scrollable - 32;
       if (
         btnRect.height > 0 &&
-        (nearBottom || (currentStage >= zones.length - 1 && btnRect.top < height * 0.72))
+        (nearBottom || (currentStage >= chambers.length - 1 && btnRect.top < height * 0.72))
       ) {
         beginFooterVortex();
         return;
@@ -423,7 +363,7 @@ export function initFibonacciBalls(homeRoot: HTMLElement): () => void {
 
     const probeDocY = scrollY + height * 0.56;
     let targetStage = currentStage;
-    while (targetStage < zones.length - 1 && probeDocY > zones[targetStage].bottom) {
+    while (targetStage < chambers.length - 1 && probeDocY > chambers[targetStage].floorY) {
       targetStage += 1;
     }
 
@@ -439,10 +379,31 @@ export function initFibonacciBalls(homeRoot: HTMLElement): () => void {
     mouseX = e.clientX;
     mouseY = e.clientY;
     mouseActive = true;
+
+    const scrollY = getSmoothScrollY();
+    const docY = scrollY + mouseY;
+    const dist = lastBrushX < -1000 ? 8 : Math.hypot(mouseX - lastBrushX, mouseY - lastBrushY);
+    if (dist < 3) return;
+
+    currentHue = (currentHue + dist * 0.55) % 360;
+    lastBrushX = mouseX;
+    lastBrushY = mouseY;
+
+    brushPoints.push({
+      x: mouseX,
+      docY,
+      bornAt: performance.now(),
+      hue: currentHue,
+    });
+    if (brushPoints.length > MAX_BRUSH_POINTS) {
+      brushPoints.shift();
+    }
   };
 
   const clearPointer = () => {
     mouseActive = false;
+    lastBrushX = -9999;
+    lastBrushY = -9999;
   };
 
   window.addEventListener('pointermove', onPointerMove, { passive: true });
@@ -454,9 +415,16 @@ export function initFibonacciBalls(homeRoot: HTMLElement): () => void {
     const prevWidth = Math.max(1, width);
     width = Math.max(1, window.innerWidth);
     height = Math.max(1, window.innerHeight);
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
 
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setPixelRatio(dpr);
     renderer.setSize(width, height, false);
+
+    brushCanvas.width = Math.round(width * dpr);
+    brushCanvas.height = Math.round(height * dpr);
+    if (brushCtx) {
+      brushCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
 
     camera.left = 0;
     camera.right = width;
@@ -468,21 +436,86 @@ export function initFibonacciBalls(homeRoot: HTMLElement): () => void {
     instancedMesh.count = activeCount;
 
     const scrollY = getSmoothScrollY();
-    measureZones(scrollY);
-    const activeZone = zones[Math.min(currentStage, zones.length - 1)];
+    measureChambers(scrollY);
+    const activeChamber = chambers[Math.min(currentStage, chambers.length - 1)];
 
     for (let i = 0; i < MAX_COUNT; i++) {
       const b = balls[i];
       b.radius = computeRadius(b.baseSizeFrac, width);
       const scaledX = (b.x / prevWidth) * width;
       b.x = Math.max(b.radius + 6, Math.min(width - b.radius - 6, scaledX));
-      if (activeZone && !collecting && !b.collected) {
-        b.docY = Math.max(activeZone.top + b.radius + 4, Math.min(activeZone.bottom - b.radius - 4, b.docY));
+      if (activeChamber && !collecting && !b.collected) {
+        b.docY = Math.max(
+          activeChamber.ceilingY + b.radius + 4,
+          Math.min(activeChamber.floorY - b.radius - 4, b.docY)
+        );
       }
     }
   };
 
   window.addEventListener('resize', onResize, { passive: true });
+
+  const renderBrushstroke = (nowMs: number, scrollY: number) => {
+    if (!brushCtx) return;
+
+    while (brushPoints.length > 0 && nowMs - brushPoints[0].bornAt > BRUSH_LIFETIME_MS) {
+      brushPoints.shift();
+    }
+
+    if (brushPoints.length === 0) {
+      if (brushHadPaint) {
+        brushCtx.clearRect(0, 0, width, height);
+        brushHadPaint = false;
+      }
+      return;
+    }
+
+    brushCtx.clearRect(0, 0, width, height);
+    brushHadPaint = true;
+
+    if (brushPoints.length === 1) {
+      const p = brushPoints[0];
+      const life = Math.max(0, 1 - (nowMs - p.bornAt) / BRUSH_LIFETIME_MS);
+      brushCtx.beginPath();
+      brushCtx.arc(p.x, p.docY - scrollY, BRUSH_MAX_WIDTH * 0.45 * life, 0, Math.PI * 2);
+      brushCtx.fillStyle = `hsla(${p.hue.toFixed(0)}, 92%, 58%, ${(0.38 * life).toFixed(3)})`;
+      brushCtx.fill();
+      return;
+    }
+
+    brushCtx.lineCap = 'round';
+    brushCtx.lineJoin = 'round';
+
+    const count = brushPoints.length;
+    for (let i = 1; i < count; i++) {
+      const prev = brushPoints[i - 1];
+      const curr = brushPoints[i];
+      const next = i + 1 < count ? brushPoints[i + 1] : curr;
+
+      const prevY = prev.docY - scrollY;
+      const currY = curr.docY - scrollY;
+      const nextY = next.docY - scrollY;
+
+      // Quadratic midpoint curve between previous -> current -> next
+      const startX = i === 1 ? prev.x : (prev.x + curr.x) * 0.5;
+      const startY = i === 1 ? prevY : (prevY + currY) * 0.5;
+      const endX = i === count - 1 ? curr.x : (curr.x + next.x) * 0.5;
+      const endY = i === count - 1 ? currY : (currY + nextY) * 0.5;
+
+      const ageFrac = Math.max(0, 1 - (nowMs - curr.bornAt) / BRUSH_LIFETIME_MS);
+      const ribbonPos = i / Math.max(1, count - 1);
+      const taper = Math.pow(ribbonPos, 1.15) * ageFrac;
+      const strokeW = Math.max(1.5, BRUSH_MAX_WIDTH * taper);
+      const alpha = 0.42 * ageFrac;
+
+      brushCtx.beginPath();
+      brushCtx.moveTo(startX, startY);
+      brushCtx.quadraticCurveTo(curr.x, currY, endX, endY);
+      brushCtx.lineWidth = strokeW;
+      brushCtx.strokeStyle = `hsla(${curr.hue.toFixed(0)}, 92%, 58%, ${alpha.toFixed(3)})`;
+      brushCtx.stroke();
+    }
+  };
 
   let initRafId: number | undefined;
   let rafId: number | undefined;
@@ -496,7 +529,7 @@ export function initFibonacciBalls(homeRoot: HTMLElement): () => void {
     lastTime = now;
 
     const scrollY = getSmoothScrollY();
-    measureZones(scrollY);
+    measureChambers(scrollY);
 
     if (dropBoostRemaining > 0) {
       dropBoostRemaining = Math.max(0, dropBoostRemaining - dt);
@@ -505,9 +538,9 @@ export function initFibonacciBalls(homeRoot: HTMLElement): () => void {
     const boostFrac = dropBoostRemaining / DROP_BOOST_SECONDS;
     const activeGravity = MOON_GRAVITY + (DROP_GRAVITY - MOON_GRAVITY) * boostFrac * boostFrac;
 
-    const activeZone = zones[Math.min(currentStage, zones.length - 1)] ?? {
-      top: 78,
-      bottom: height,
+    const activeChamber = chambers[Math.min(currentStage, chambers.length - 1)] ?? {
+      ceilingY: 78,
+      floorY: height,
       headerEl: null,
     };
 
@@ -531,7 +564,6 @@ export function initFibonacciBalls(homeRoot: HTMLElement): () => void {
         dummy.scale.setScalar(0);
         dummy.updateMatrix();
         instancedMesh.setMatrixAt(i, dummy.matrix);
-        alphaArray[i] = 0;
         continue;
       }
 
@@ -544,12 +576,10 @@ export function initFibonacciBalls(homeRoot: HTMLElement): () => void {
         continue;
       }
 
-      let targetRainbowMix = 0;
-
       if (collecting) {
         if (b.docY < scrollY - 80) {
           b.docY = scrollY - 40;
-          b.vy = 180;
+          b.vy = 200;
         }
         const dx = footerTargetX - b.x;
         const dy = footerTargetDocY - b.docY;
@@ -576,27 +606,25 @@ export function initFibonacciBalls(homeRoot: HTMLElement): () => void {
           dummy.scale.setScalar(0);
           dummy.updateMatrix();
           instancedMesh.setMatrixAt(i, dummy.matrix);
-          alphaArray[i] = 0;
           continue;
         }
       } else if (b.absorbedCooldown > 0) {
         b.absorbedCooldown -= dt;
         if (b.absorbedCooldown <= 0) {
           b.absorbedCooldown = 0;
-          b.scale = 0.2;
-          b.vx = b.swirlSign * (45 + (i % 7) * 14);
-          b.vy = 25 + ((i * 11) % 55);
+          b.scale = 0.25;
+          b.vx = b.swirlSign * (65 + (i % 7) * 18);
+          b.vy = -(130 + ((i * 11) % 140));
         } else {
           dummy.position.set(b.x, -(b.docY - scrollY), -100);
           dummy.scale.setScalar(0);
           dummy.updateMatrix();
           instancedMesh.setMatrixAt(i, dummy.matrix);
-          alphaArray[i] = 0;
           continue;
         }
       } else if (b.suckingToHeader) {
-        const suckZone = zones[b.suckStage];
-        const headerEl = suckZone?.headerEl;
+        const suckChamber = chambers[b.suckStage];
+        const headerEl = suckChamber?.headerEl;
         if (!headerEl || b.suckStage !== currentStage) {
           b.suckingToHeader = false;
         } else {
@@ -611,7 +639,6 @@ export function initFibonacciBalls(homeRoot: HTMLElement): () => void {
           const tangentY = dx * invDist * b.swirlSign;
           const swirlStrength = Math.min(200, dist * 0.55);
 
-          targetRainbowMix = 1;
           b.vx += (dx * 15 + tangentX * swirlStrength - b.vx * 5.2) * dt;
           b.vy += (dy * 15 + tangentY * swirlStrength - b.vy * 5.2) * dt;
           b.x += b.vx * dt;
@@ -624,47 +651,45 @@ export function initFibonacciBalls(homeRoot: HTMLElement): () => void {
           if (dist < 14) {
             b.suckingToHeader = false;
             b.scale = 0;
-            b.absorbedCooldown = 0.85 + (i % 5) * 0.14;
-            if (!chargedStages.has(b.suckStage)) {
-              chargedStages.add(b.suckStage);
-              triggerHeaderRainbow(headerEl);
+            b.absorbedCooldown = 0.75 + (i % 5) * 0.14;
+            if (!headerEl.classList.contains('is-rainbow-charged')) {
+              headerEl.classList.add('is-rainbow-charged');
             }
           }
         }
       } else {
-        // Free-roaming vacuum / moon-gravity simulation across full section box
-        const buoyancyX = Math.sin(timeSec * 0.85 + b.swirlPhase) * 28;
-        const buoyancyY = Math.cos(timeSec * 0.72 + b.swirlPhase * 1.3) * 32;
+        // Full ceiling-to-floor vacuum / ultra-low moon-gravity chamber
+        const buoyancyX = Math.sin(timeSec * 0.92 + b.swirlPhase) * 34;
+        const buoyancyY = Math.cos(timeSec * 0.78 + b.swirlPhase * 1.37) * 38;
 
         b.vx += buoyancyX * dt;
         b.vy += (activeGravity + buoyancyY) * dt;
 
-        // Interactive cursor magnet on desktop (180px radius)
+        // Gather neutral balls gently along cursor brushstroke edge
         if (mouseActive) {
           const dx = mouseX - b.x;
           const dy = mouseDocY - b.docY;
           const distSq = dx * dx + dy * dy;
-          if (distSq < CURSOR_RADIUS * CURSOR_RADIUS) {
+          if (distSq < CURSOR_ATTRACTION_RADIUS * CURSOR_ATTRACTION_RADIUS) {
             const dist = Math.sqrt(distSq);
-            const falloff = 1 - dist / CURSOR_RADIUS;
+            const falloff = 1 - dist / CURSOR_ATTRACTION_RADIUS;
             const invDist = dist > 2 ? 1 / dist : 0;
             const tangentX = -dy * invDist * b.swirlSign;
             const tangentY = dx * invDist * b.swirlSign;
-            const attract = 680 * falloff;
-            const orbit = 210 * falloff;
+            const attract = 480 * falloff;
+            const orbit = 170 * falloff;
             b.vx += (dx * invDist * attract + tangentX * orbit) * dt;
             b.vy += (dy * invDist * attract + tangentY * orbit) * dt;
-            targetRainbowMix = Math.max(targetRainbowMix, Math.min(1, falloff * 1.35));
           }
         }
 
         // Near-frictionless vacuum damping & soft speed cap
-        const damp = Math.pow(0.992, dt * 60);
+        const damp = Math.pow(0.996, dt * 60);
         b.vx *= damp;
         b.vy *= damp;
 
         const speedSq = b.vx * b.vx + b.vy * b.vy;
-        const maxSpeed = 620;
+        const maxSpeed = 680;
         if (speedSq > maxSpeed * maxSpeed) {
           const inv = maxSpeed / Math.sqrt(speedSq);
           b.vx *= inv;
@@ -674,57 +699,39 @@ export function initFibonacciBalls(homeRoot: HTMLElement): () => void {
         b.x += b.vx * dt;
         b.docY += b.vy * dt;
 
-        // Restore scale smoothly if emerging after absorption
         if (b.scale < 1) {
           b.scale = Math.min(1, b.scale + dt * 2.4);
         }
 
-        // Lively 4-wall bounces inside active section [top..bottom, 0..width]
+        // High-restitution 4-wall bounces spanning ceilingY -> floorY
         const minX = b.radius + 5;
         const maxX = Math.max(minX + 1, width - b.radius - 5);
-        const minY = activeZone.top + b.radius + 5;
-        const maxY = Math.max(minY + 1, activeZone.bottom - b.radius - 5);
-        const kick = Math.sin(timeSec * 3.1 + b.swirlPhase) * 16;
+        const minY = activeChamber.ceilingY + b.radius + 4;
+        const maxY = Math.max(minY + 1, activeChamber.floorY - b.radius - 4);
+        const deflect = Math.sin(timeSec * 3.1 + b.swirlPhase) * 28;
 
         if (b.x < minX) {
           b.x = minX;
-          b.vx = Math.max(24, Math.abs(b.vx) * b.restitution);
-          b.vy += kick;
+          b.vx = Math.max(45, Math.abs(b.vx) * b.restitution);
+          b.vy += deflect;
         } else if (b.x > maxX) {
           b.x = maxX;
-          b.vx = -Math.max(24, Math.abs(b.vx) * b.restitution);
-          b.vy += kick;
+          b.vx = -Math.max(45, Math.abs(b.vx) * b.restitution);
+          b.vy += deflect;
         }
 
         if (b.docY < minY) {
           b.docY = minY;
-          b.vy = Math.max(18, Math.abs(b.vy) * b.restitution);
-          b.vx += kick;
+          b.vy = Math.max(95 + (i % 5) * 18, Math.abs(b.vy) * b.restitution);
+          b.vx += deflect;
         } else if (b.docY > maxY) {
           b.docY = maxY;
-          // Prevent flat bottom clumping: always keep lively upward rebound in moon gravity
-          const rebound = Math.max(38 + (i % 5) * 9, Math.abs(b.vy) * b.restitution);
+          // Lively upward rebound carrying balls right back up to ceilingY
+          const rebound = Math.max(135 + (i % 7) * 24, Math.abs(b.vy) * b.restitution);
           b.vy = -rebound;
-          b.vx += kick * 1.15;
+          b.vx += deflect * 1.1;
         }
       }
-
-      // Smooth color & opacity transition (neutral 0.34 <-> rainbow 0.85)
-      const mixRate = targetRainbowMix > b.colorMix ? dt * 9.0 : dt * 2.6;
-      if (b.colorMix < targetRainbowMix) {
-        b.colorMix = Math.min(targetRainbowMix, b.colorMix + mixRate);
-      } else if (b.colorMix > targetRainbowMix) {
-        b.colorMix = Math.max(targetRainbowMix, b.colorMix - mixRate);
-      }
-
-      const m = b.colorMix;
-      const invM = 1 - m;
-      colorArray[i * 3] = b.baseColor[0] * invM + b.rainbowColor[0] * m;
-      colorArray[i * 3 + 1] = b.baseColor[1] * invM + b.rainbowColor[1] * m;
-      colorArray[i * 3 + 2] = b.baseColor[2] * invM + b.rainbowColor[2] * m;
-
-      b.opacity = REST_ALPHA + (ACTIVE_ALPHA - REST_ALPHA) * m;
-      alphaArray[i] = b.opacity;
 
       const zOffset = Math.sin(timeSec * 0.65 + b.swirlPhase) * 24;
       dummy.position.set(b.x, -(b.docY - scrollY), zOffset);
@@ -734,8 +741,6 @@ export function initFibonacciBalls(homeRoot: HTMLElement): () => void {
     }
 
     instancedMesh.instanceMatrix.needsUpdate = true;
-    colorAttr.needsUpdate = true;
-    alphaAttr.needsUpdate = true;
 
     if (collecting && !pulseTriggered && collectedCount === activeCount) {
       pulseTriggered = true;
@@ -749,6 +754,7 @@ export function initFibonacciBalls(homeRoot: HTMLElement): () => void {
     }
 
     renderer.render(scene, camera);
+    renderBrushstroke(now, scrollY);
     rafId = window.requestAnimationFrame(animate);
   };
 
@@ -765,7 +771,6 @@ export function initFibonacciBalls(homeRoot: HTMLElement): () => void {
     if (initRafId !== undefined) window.cancelAnimationFrame(initRafId);
     if (rafId !== undefined) window.cancelAnimationFrame(rafId);
     if (pulseTimer !== undefined) window.clearTimeout(pulseTimer);
-    clearRainbowCharges();
     unsubScroll();
     window.removeEventListener('pointermove', onPointerMove);
     document.documentElement.removeEventListener('pointerleave', clearPointer);
@@ -781,5 +786,6 @@ export function initFibonacciBalls(homeRoot: HTMLElement): () => void {
     material.dispose();
     renderer.dispose();
     canvas.remove();
+    brushCanvas.remove();
   };
 }

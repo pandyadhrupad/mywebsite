@@ -229,12 +229,12 @@ export function createHomePage(): {
             <div class="hero-status" aria-label="India local time and project availability">
               <span class="status-dot" aria-hidden="true"></span>
               <span class="status-text">
-                INDIA, IST <span id="hero-ist-clock">--:--:--</span> · ACCEPTING Q1 2027 PROJECTS
+                INDIA, IST <span id="hero-ist-clock">--:--:--</span> · ACCEPTING PROJECTS
               </span>
             </div>
 
             <p class="hero-statement">
-              We turn how good a brand is<br class="hero-br" />
+              I turn how good a brand is<br class="hero-br" />
               into how good its website<br class="hero-br" />
               makes it feel
             </p>
