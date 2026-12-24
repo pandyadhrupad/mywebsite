@@ -1,5 +1,7 @@
 import { site } from '../data/site';
 import { copyEmailWithFeedback, copyTextToClipboard, onEmailCopied, showToast } from '../ui/clipboard';
+import { initScrollReveals } from '../ui/reveal';
+import { resizeSmoothScroll, scrollToTarget } from '../ui/smoothScroll';
 
 interface TimeSlot {
   value24: string;
@@ -310,7 +312,7 @@ function mountCalComEmbed(container: HTMLElement, calLink: string): void {
 
 export function createContactPage(): {
   element: HTMLElement;
-  destroy: () => void;
+  cleanup: () => void;
 } {
   const main = document.createElement('main');
   main.className = 'contact-page';
@@ -319,7 +321,9 @@ export function createContactPage(): {
     <section class="contact-section">
       <div class="container contact-split">
         <div class="contact-left">
-          <h1 class="contact-heading">Contact</h1>
+          <div class="reveal-wrap">
+            <h1 class="contact-heading reveal-line">Contact</h1>
+          </div>
         </div>
 
         <div class="contact-right">
@@ -347,8 +351,8 @@ export function createContactPage(): {
               <span class="meta-value">Google Meet</span>
             </div>
             <div class="meta-cell">
-              <span class="meta-label">VADODARA TIME</span>
-              <span class="meta-value meta-clock" id="vadodara-clock">--:--:-- GMT+5:30</span>
+              <span class="meta-label">INDIA TIME</span>
+              <span class="meta-value meta-clock" id="india-clock">--:--:-- GMT+5:30</span>
             </div>
           </div>
 
@@ -394,8 +398,8 @@ export function createContactPage(): {
     </section>
   `;
 
-  // Live Vadodara IST clock
-  const clockEl = main.querySelector<HTMLElement>('#vadodara-clock');
+  // Live India IST clock
+  const clockEl = main.querySelector<HTMLElement>('#india-clock');
   const istFormatter = new Intl.DateTimeFormat('en-GB', {
     timeZone: 'Asia/Kolkata',
     hour: '2-digit',
@@ -446,15 +450,18 @@ export function createContactPage(): {
     mountCustomBookingFlow(widgetRoot);
   }
 
+  const cleanupReveals = initScrollReveals(main);
+
   return {
     element: main,
-    destroy: () => {
+    cleanup: () => {
       window.clearInterval(clockTimer);
       if (copyResetTimer !== undefined) {
         window.clearTimeout(copyResetTimer);
       }
       copyBtn?.removeEventListener('click', onCopyBtnClick);
       unsubscribeCopied();
+      cleanupReveals();
     },
   };
 }
@@ -586,7 +593,7 @@ function mountCustomBookingFlow(container: HTMLElement): void {
           </div>
         </div>
 
-        <div class="slots-pane">
+        <div class="slots-pane" data-lenis-prevent>
           <div class="slots-header">
             <h3 class="slots-date-heading">${formatPanelDateHeading(selectedDate)}</h3>
             <div class="hour-toggle" role="group" aria-label="Time format">
@@ -1004,7 +1011,7 @@ function mountCustomBookingFlow(container: HTMLElement): void {
 
       if (invalidTargets.length > 0) {
         const firstInvalid = invalidTargets[0];
-        firstInvalid.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        scrollToTarget(firstInvalid, { offset: -40 });
         firstInvalid.focus({ preventScroll: true });
         return;
       }
@@ -1138,6 +1145,7 @@ function mountCustomBookingFlow(container: HTMLElement): void {
     } else {
       renderConfirmed();
     }
+    resizeSmoothScroll();
   };
 
   render();

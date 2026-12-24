@@ -1,6 +1,8 @@
 import { site } from '../data/site';
 import { copyEmailWithFeedback } from '../ui/clipboard';
+import { initScrollReveals } from '../ui/reveal';
 import { initWordmarkFit } from '../ui/wordmarkFit';
+import { attachMagneticButtons, renderLetsTalkButton, renderRollLink } from './buttons';
 
 export function createFooter(): {
   element: HTMLElement;
@@ -10,18 +12,19 @@ export function createFooter(): {
   footer.className = 'site-footer';
 
   footer.innerHTML = `
+    <div class="rule-wrap" aria-hidden="true">
+      <div class="footer-top-rule reveal-rule"></div>
+    </div>
     <div class="container footer-main">
       <div class="footer-grid">
         <div class="footer-col footer-col-cta">
-          <h2 class="footer-heading">Let's talk.</h2>
-          <a href="/contact" class="btn btn-primary footer-cta">Start a Project</a>
+          ${renderLetsTalkButton('footer', 'footer-cta', 'footer-lets-talk')}
         </div>
 
         <nav class="footer-col footer-nav" aria-label="Footer navigation">
-          <a href="/" class="footer-link">Home</a>
-          <a href="/#works" class="footer-link">Work</a>
-          <a href="/#about" class="footer-link">About</a>
-          <a href="/contact" class="footer-link">Contact</a>
+          ${renderRollLink({ href: '/', label: 'Home', className: 'footer-link' })}
+          ${renderRollLink({ href: '/#works', label: 'Work', className: 'footer-link' })}
+          ${renderRollLink({ href: '/contact', label: 'Contact', className: 'footer-link' })}
         </nav>
 
         <div class="footer-col footer-contact">
@@ -48,7 +51,7 @@ export function createFooter(): {
     </div>
 
     <div class="container footer-wordmark-wrap">
-      <div class="footer-wordmark" aria-hidden="true">Dhrupad</div>
+      <div class="footer-wordmark reveal-line" aria-hidden="true">Dhrupad</div>
     </div>
   `;
 
@@ -59,13 +62,17 @@ export function createFooter(): {
   };
   copyBtn?.addEventListener('click', onCopyClick);
 
+  const cleanupMagnetic = attachMagneticButtons(footer);
   const cleanupFit = initWordmarkFit(footer);
+  const cleanupReveals = initScrollReveals(footer);
 
   return {
     element: footer,
     destroy: () => {
       copyBtn?.removeEventListener('click', onCopyClick);
+      cleanupMagnetic();
       cleanupFit();
+      cleanupReveals();
     },
   };
 }

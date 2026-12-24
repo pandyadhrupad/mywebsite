@@ -1,34 +1,35 @@
-export interface HeroCapability {
-  index: string;
-  phrase: string;
-  caption: string;
+import { attachMagneticButtons } from '../components/buttons';
+import { getSmoothScrollY, onSmoothScroll } from './smoothScroll';
+
+export interface ContrastPair {
+  problem: string;
+  payoff: string;
 }
 
-export const HERO_CAPABILITIES: HeroCapability[] = [
+export const HERO_CONTRAST_PAIRS: ContrastPair[] = [
   {
-    index: '01',
-    phrase: 'fast websites.',
-    caption: 'Websites & updates · fast, clean, no bloat',
+    problem: 'Less slow templates.',
+    payoff: 'More speed that sells.',
   },
   {
-    index: '02',
-    phrase: 'custom software.',
-    caption: 'Internal tools, client portals & workflows',
+    problem: 'Less cold guessing.',
+    payoff: 'More inbound leads.',
   },
   {
-    index: '03',
-    phrase: 'Android apps.',
-    caption: 'Mobile-first apps built to ship smoothly',
+    problem: 'Less messy workflows.',
+    payoff: 'More time to scale.',
   },
   {
-    index: '04',
-    phrase: 'real leads.',
-    caption: 'Targeted B2B research & prospect lists',
+    problem: 'Less looking small.',
+    payoff: 'More trust online.',
   },
 ];
 
-const CYCLE_DURATION_MS = 3200;
-const EXIT_CLEANUP_MS = 650;
+const DWELL_BEFORE_STRIKE_MS = 1440;
+const STRIKE_DURATION_MS = 220;
+const STRIKE_HOLD_MS = 110;
+const EXIT_DURATION_MS = 160;
+const ENTER_GAP_MS = 70;
 
 export function mountHome(root: HTMLElement): () => void {
   let isDestroyed = false;
@@ -36,9 +37,6 @@ export function mountHome(root: HTMLElement): () => void {
   const prefersReducedMotion =
     typeof window.matchMedia === 'function' &&
     window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const hasFinePointer =
-    typeof window.matchMedia === 'function' &&
-    window.matchMedia('(pointer: fine)').matches;
 
   // 1. Live IST clock
   const clockEl = root.querySelector<HTMLElement>('#hero-ist-clock');
@@ -58,267 +56,201 @@ export function mountHome(root: HTMLElement): () => void {
   updateClock();
   const clockInterval = window.setInterval(updateClock, 1000);
 
-  // 2. Kinetic slot wheel, progress bar, and index controls
-  const kineticGroup = root.querySelector<HTMLElement>('.hero-kinetic-group');
-  const slotTrigger = root.querySelector<HTMLButtonElement>('.kinetic-slot');
-  const slides = Array.from(root.querySelectorAll<HTMLElement>('.kinetic-slide'));
-  const progressFill = root.querySelector<HTMLElement>('.progress-fill');
-  const indexButtons = Array.from(root.querySelectorAll<HTMLButtonElement>('.hero-index-btn'));
-  const metaCaption = root.querySelector<HTMLElement>('.hero-meta-caption');
+  // 2. Option C contrast hook with animated terracotta strikethrough & non-overlapping flip
+  const contrastGroup = root.querySelector<HTMLElement>('.hero-contrast-group');
+  const problemSlides = Array.from(root.querySelectorAll<HTMLElement>('.problem-slide'));
+  const payoffSlides = Array.from(root.querySelectorAll<HTMLElement>('.payoff-slide'));
 
   let activeIndex = 0;
   let isHovered = false;
-  let activeAnim: Animation | null = null;
-  let fallbackTimer: number | undefined;
-  let exitCleanupTimer: number | undefined;
-  let captionSwapTimer: number | undefined;
+  let isTransitioning = false;
+  let dwellTimer: number | undefined;
+  let exitStartTimer: number | undefined;
+  let exitHideTimer: number | undefined;
+  let enterTimer: number | undefined;
 
-  const cancelProgress = () => {
-    if (activeAnim) {
-      activeAnim.onfinish = null;
-      activeAnim.cancel();
-      activeAnim = null;
+  const clearAllContrastTimers = () => {
+    if (dwellTimer !== undefined) {
+      window.clearTimeout(dwellTimer);
+      dwellTimer = undefined;
     }
-    if (fallbackTimer !== undefined) {
-      window.clearTimeout(fallbackTimer);
-      fallbackTimer = undefined;
+    if (exitStartTimer !== undefined) {
+      window.clearTimeout(exitStartTimer);
+      exitStartTimer = undefined;
+    }
+    if (exitHideTimer !== undefined) {
+      window.clearTimeout(exitHideTimer);
+      exitHideTimer = undefined;
+    }
+    if (enterTimer !== undefined) {
+      window.clearTimeout(enterTimer);
+      enterTimer = undefined;
     }
   };
 
-  const startProgressCycle = () => {
-    if (isDestroyed || !progressFill) return;
-    cancelProgress();
+  const resetSlide = (slide: HTMLElement | undefined) => {
+    if (!slide) return;
+    slide.classList.add('is-resetting');
+    slide.classList.remove('is-active', 'is-exiting', 'is-struck');
+    slide.setAttribute('aria-hidden', 'true');
+    void slide.offsetWidth;
+    slide.classList.remove('is-resetting');
+  };
 
-    if (prefersReducedMotion) {
-      progressFill.style.transform = 'scaleX(1)';
-      return;
-    }
-
-    if (typeof progressFill.animate === 'function') {
-      const anim = progressFill.animate(
-        [{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }],
-        {
-          duration: CYCLE_DURATION_MS,
-          easing: 'linear',
-          fill: 'forwards',
-        }
-      );
-      activeAnim = anim;
-      if (isHovered) {
-        anim.pause();
+  const scheduleNextCycle = () => {
+    if (isDestroyed || prefersReducedMotion || isHovered) return;
+    clearAllContrastTimers();
+    dwellTimer = window.setTimeout(() => {
+      if (!isDestroyed && !isHovered) {
+        triggerSwap((activeIndex + 1) % HERO_CONTRAST_PAIRS.length);
       }
-      anim.onfinish = () => {
-        if (isDestroyed || activeAnim !== anim) return;
-        goToIndex((activeIndex + 1) % HERO_CAPABILITIES.length);
-      };
-    } else {
-      fallbackTimer = window.setTimeout(() => {
-        if (!isDestroyed) {
-          goToIndex((activeIndex + 1) % HERO_CAPABILITIES.length);
-        }
-      }, CYCLE_DURATION_MS);
-    }
+    }, DWELL_BEFORE_STRIKE_MS);
   };
 
-  const goToIndex = (nextIndex: number) => {
-    if (isDestroyed) return;
+  const triggerSwap = (nextIndex: number) => {
+    if (isDestroyed || prefersReducedMotion) return;
     if (nextIndex === activeIndex) {
-      startProgressCycle();
+      scheduleNextCycle();
       return;
     }
+
+    clearAllContrastTimers();
+    isTransitioning = true;
 
     const prevIndex = activeIndex;
     activeIndex = nextIndex;
 
-    const prevSlide = slides[prevIndex];
-    const nextSlide = slides[nextIndex];
+    const prevProb = problemSlides[prevIndex];
+    const prevPay = payoffSlides[prevIndex];
+    const nextProb = problemSlides[nextIndex];
+    const nextPay = payoffSlides[nextIndex];
 
-    if (exitCleanupTimer !== undefined) {
-      window.clearTimeout(exitCleanupTimer);
-      exitCleanupTimer = undefined;
-    }
-
-    for (let i = 0; i < slides.length; i++) {
-      if (i !== prevIndex && i !== nextIndex) {
-        slides[i].classList.remove('is-active', 'is-exiting');
-        slides[i].setAttribute('aria-hidden', 'true');
+    for (let i = 0; i < problemSlides.length; i++) {
+      if (i !== prevIndex) {
+        resetSlide(problemSlides[i]);
+        resetSlide(payoffSlides[i]);
       }
     }
 
-    if (prefersReducedMotion) {
-      prevSlide?.classList.remove('is-active', 'is-exiting');
-      prevSlide?.setAttribute('aria-hidden', 'true');
-      nextSlide?.classList.remove('is-exiting');
-      nextSlide?.classList.add('is-active');
-      nextSlide?.setAttribute('aria-hidden', 'false');
-    } else {
-      if (nextSlide) {
-        nextSlide.style.transition = 'none';
-        nextSlide.classList.remove('is-active', 'is-exiting');
-        void nextSlide.offsetWidth;
-        nextSlide.style.transition = '';
-        nextSlide.classList.add('is-active');
-        nextSlide.setAttribute('aria-hidden', 'false');
-      }
+    // Phase 1: Sweep terracotta strikethrough across the current problem line (420ms)
+    prevProb?.classList.add('is-struck');
 
-      if (prevSlide) {
-        prevSlide.classList.remove('is-active');
-        prevSlide.classList.add('is-exiting');
-        prevSlide.setAttribute('aria-hidden', 'true');
-        exitCleanupTimer = window.setTimeout(() => {
+    // Phase 2: Wait 420ms + 280ms, then exit pair A cleanly (260ms -> visibility hidden)
+    exitStartTimer = window.setTimeout(() => {
+      if (isDestroyed) return;
+      prevProb?.classList.remove('is-active');
+      prevProb?.classList.add('is-exiting');
+      prevProb?.setAttribute('aria-hidden', 'true');
+
+      prevPay?.classList.remove('is-active');
+      prevPay?.classList.add('is-exiting');
+      prevPay?.setAttribute('aria-hidden', 'true');
+
+      exitHideTimer = window.setTimeout(() => {
+        if (isDestroyed) return;
+        resetSlide(prevProb);
+        resetSlide(prevPay);
+
+        // Phase 3: Wait 160ms with clean empty slot, then enter pair B (460ms)
+        enterTimer = window.setTimeout(() => {
           if (isDestroyed) return;
-          prevSlide.style.transition = 'none';
-          prevSlide.classList.remove('is-exiting');
-          void prevSlide.offsetWidth;
-          prevSlide.style.transition = '';
-        }, EXIT_CLEANUP_MS);
-      }
-    }
 
-    for (let i = 0; i < indexButtons.length; i++) {
-      const btn = indexButtons[i];
-      const current = i === nextIndex;
-      btn.classList.toggle('is-active', current);
-      btn.setAttribute('aria-pressed', current ? 'true' : 'false');
-    }
+          nextProb?.classList.add('is-active');
+          nextProb?.setAttribute('aria-hidden', 'false');
 
-    const cap = HERO_CAPABILITIES[nextIndex];
-    if (slotTrigger && cap) {
-      slotTrigger.setAttribute(
-        'aria-label',
-        `Capability ${cap.index}: ${cap.phrase} Click to show next capability.`
-      );
-    }
+          nextPay?.classList.add('is-active');
+          nextPay?.setAttribute('aria-hidden', 'false');
 
-    if (metaCaption && cap) {
-      if (captionSwapTimer !== undefined) {
-        window.clearTimeout(captionSwapTimer);
-        captionSwapTimer = undefined;
-      }
-      if (prefersReducedMotion) {
-        metaCaption.textContent = cap.caption;
-        metaCaption.style.opacity = '1';
-      } else {
-        metaCaption.style.opacity = '0';
-        captionSwapTimer = window.setTimeout(() => {
-          if (isDestroyed) return;
-          metaCaption.textContent = cap.caption;
-          metaCaption.style.opacity = '1';
-        }, 110);
-      }
-    }
-
-    startProgressCycle();
+          isTransitioning = false;
+          scheduleNextCycle();
+        }, ENTER_GAP_MS);
+      }, EXIT_DURATION_MS);
+    }, STRIKE_DURATION_MS + STRIKE_HOLD_MS);
   };
 
   const onPointerEnter = (event: PointerEvent) => {
     if (event.pointerType && event.pointerType !== 'mouse') return;
     isHovered = true;
-    activeAnim?.pause();
+    if (!isTransitioning && dwellTimer !== undefined) {
+      window.clearTimeout(dwellTimer);
+      dwellTimer = undefined;
+    }
   };
 
   const onPointerLeave = (event: PointerEvent) => {
     if (event.pointerType && event.pointerType !== 'mouse') return;
     isHovered = false;
-    activeAnim?.play();
-  };
-
-  const onSlotClick = () => {
-    goToIndex((activeIndex + 1) % HERO_CAPABILITIES.length);
-  };
-
-  kineticGroup?.addEventListener('pointerenter', onPointerEnter);
-  kineticGroup?.addEventListener('pointerleave', onPointerLeave);
-  slotTrigger?.addEventListener('click', onSlotClick);
-
-  const indexCleanups: Array<() => void> = [];
-  indexButtons.forEach((btn, idx) => {
-    const onIndexClick = () => {
-      goToIndex(idx);
-    };
-    btn.addEventListener('click', onIndexClick);
-    indexCleanups.push(() => btn.removeEventListener('click', onIndexClick));
-  });
-
-  startProgressCycle();
-
-  // 3. Magnetic hover pull on LET'S TALK (fine pointer + no reduced motion)
-  const magnetWrap = root.querySelector<HTMLElement>('.hero-cta-magnet');
-  const ctaBtn = root.querySelector<HTMLElement>('.hero-cta');
-
-  const onMagnetMove = (event: MouseEvent) => {
-    if (!magnetWrap || !ctaBtn || !hasFinePointer || prefersReducedMotion) return;
-    const rect = magnetWrap.getBoundingClientRect();
-    if (rect.width <= 0 || rect.height <= 0) return;
-    const relX = (event.clientX - (rect.left + rect.width / 2)) / (rect.width / 2);
-    const relY = (event.clientY - (rect.top + rect.height / 2)) / (rect.height / 2);
-    const tx = Math.max(-6, Math.min(6, relX * 6));
-    const ty = Math.max(-6, Math.min(6, relY * 6));
-    ctaBtn.style.transform = `translate3d(${tx.toFixed(2)}px, ${ty.toFixed(2)}px, 0)`;
-  };
-
-  const onMagnetLeave = () => {
-    if (ctaBtn) {
-      ctaBtn.style.transform = 'translate3d(0, 0, 0)';
+    if (!isTransitioning) {
+      scheduleNextCycle();
     }
   };
 
-  if (hasFinePointer && !prefersReducedMotion) {
-    magnetWrap?.addEventListener('mousemove', onMagnetMove);
-    magnetWrap?.addEventListener('mouseleave', onMagnetLeave);
+  const onVisibilityChange = () => {
+    if (isDestroyed || prefersReducedMotion) return;
+    if (document.hidden) {
+      clearAllContrastTimers();
+      isTransitioning = false;
+      return;
+    }
+    for (let i = 0; i < problemSlides.length; i++) {
+      if (i === activeIndex) {
+        problemSlides[i]?.classList.remove('is-exiting', 'is-resetting', 'is-struck');
+        problemSlides[i]?.classList.add('is-active');
+        problemSlides[i]?.setAttribute('aria-hidden', 'false');
+        payoffSlides[i]?.classList.remove('is-exiting', 'is-resetting');
+        payoffSlides[i]?.classList.add('is-active');
+        payoffSlides[i]?.setAttribute('aria-hidden', 'false');
+      } else {
+        resetSlide(problemSlides[i]);
+        resetSlide(payoffSlides[i]);
+      }
+    }
+    if (!isHovered) {
+      scheduleNextCycle();
+    }
+  };
+
+  if (prefersReducedMotion) {
+    problemSlides[0]?.classList.add('is-struck');
+  } else {
+    contrastGroup?.addEventListener('pointerenter', onPointerEnter);
+    contrastGroup?.addEventListener('pointerleave', onPointerLeave);
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    scheduleNextCycle();
   }
 
-  // 4. Gentle rAF-throttled scroll-linked parallax on .hero-wordmark
-  const heroWordmark = root.querySelector<HTMLElement>('.hero-wordmark');
-  let parallaxRaf: number | undefined;
+  // 3. Magnetic hover pull on circular Let's Talk CTA
+  const cleanupMagnetic = attachMagneticButtons(root);
 
-  const updateParallax = () => {
-    parallaxRaf = undefined;
+  // 4. Lenis scroll-linked parallax on .hero-wordmark on desktop
+  const heroWordmark = root.querySelector<HTMLElement>('.hero-wordmark');
+
+  const updateParallax = (scroll: number) => {
     if (isDestroyed || !heroWordmark) return;
-    if (prefersReducedMotion || window.innerWidth < 768 || window.scrollY <= 0) {
+    if (prefersReducedMotion || window.innerWidth < 768 || scroll <= 0) {
       heroWordmark.style.transform = 'translate3d(0, 0px, 0)';
       return;
     }
-    const offset = Math.min(22, window.scrollY * 0.06);
+    const offset = Math.min(24, scroll * 0.06);
     heroWordmark.style.transform = `translate3d(0, ${(-offset).toFixed(2)}px, 0)`;
   };
 
-  const onScroll = () => {
-    if (parallaxRaf !== undefined) return;
-    parallaxRaf = window.requestAnimationFrame(updateParallax);
-  };
-
-  const onResize = () => {
-    if (parallaxRaf === undefined) {
-      parallaxRaf = window.requestAnimationFrame(updateParallax);
-    }
-  };
-
+  const cleanupScroll = prefersReducedMotion ? () => {} : onSmoothScroll(updateParallax);
+  const onResize = () => updateParallax(getSmoothScrollY());
   if (!prefersReducedMotion) {
-    window.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('resize', onResize, { passive: true });
+    updateParallax(getSmoothScrollY());
   }
 
   return () => {
     isDestroyed = true;
     window.clearInterval(clockInterval);
-    cancelProgress();
-    if (exitCleanupTimer !== undefined) {
-      window.clearTimeout(exitCleanupTimer);
-    }
-    if (captionSwapTimer !== undefined) {
-      window.clearTimeout(captionSwapTimer);
-    }
-    if (parallaxRaf !== undefined) {
-      window.cancelAnimationFrame(parallaxRaf);
-    }
-    kineticGroup?.removeEventListener('pointerenter', onPointerEnter);
-    kineticGroup?.removeEventListener('pointerleave', onPointerLeave);
-    slotTrigger?.removeEventListener('click', onSlotClick);
-    for (const fn of indexCleanups) fn();
-    magnetWrap?.removeEventListener('mousemove', onMagnetMove);
-    magnetWrap?.removeEventListener('mouseleave', onMagnetLeave);
-    window.removeEventListener('scroll', onScroll);
+    clearAllContrastTimers();
+    contrastGroup?.removeEventListener('pointerenter', onPointerEnter);
+    contrastGroup?.removeEventListener('pointerleave', onPointerLeave);
+    document.removeEventListener('visibilitychange', onVisibilityChange);
+    cleanupMagnetic();
+    cleanupScroll();
     window.removeEventListener('resize', onResize);
   };
 }

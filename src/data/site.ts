@@ -16,8 +16,6 @@ export interface SiteConfig {
     linkedin: string;
     github: string;
   };
-  heroPhoto: string;
-  heroIntro: string;
   calComLink: string;
   formEndpoint: string;
 }
@@ -38,9 +36,6 @@ export const site: SiteConfig = {
     linkedin: 'https://www.linkedin.com/in/dhrupadpandya/',
     github: 'https://github.com/pandyadhrupad',
   },
-  heroPhoto: '/dhrupad.jpg',
-  heroIntro:
-    'Independent developer in Vadodara. Building fast, mobile-first websites, software, and research for businesses that care about results.',
   calComLink: '',
   formEndpoint: '',
 };

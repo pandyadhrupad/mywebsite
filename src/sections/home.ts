@@ -1,6 +1,9 @@
+import { renderLetsTalkButton, renderStartProjectButton } from '../components/buttons';
 import { projects, type ProjectCard } from '../data/projects';
-import { site } from '../data/site';
-import { HERO_CAPABILITIES, mountHome } from '../ui/heroMotion';
+import { initFibonacciBalls } from '../ui/fibonacciBalls';
+import { HERO_CONTRAST_PAIRS, mountHome } from '../ui/heroMotion';
+import { initScrollReveals } from '../ui/reveal';
+import { resizeSmoothScroll } from '../ui/smoothScroll';
 import { initWordmarkFit } from '../ui/wordmarkFit';
 
 interface ServiceItem {
@@ -53,6 +56,15 @@ const FAQS: FaqItem[] = [
       'You receive full source ownership, deployment setup, and a clear walkthrough. Whenever you need new features, updates, or ongoing support, I stay one message away.',
   },
 ];
+
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
 
 function renderWireframeSvg(variant: ProjectCard['previewVariant']): string {
   if (variant === 'directory') {
@@ -116,39 +128,42 @@ function renderWireframeSvg(variant: ProjectCard['previewVariant']): string {
 
 function renderProjectPreview(project: ProjectCard): string {
   if (project.image) {
-    return `<img src="${project.image}" alt="${project.title} preview" class="work-preview-img" loading="lazy" />`;
+    return `<img src="${escapeHtml(project.image)}" alt="${escapeHtml(project.title)} preview" class="work-preview-img" loading="lazy" />`;
   }
   return renderWireframeSvg(project.previewVariant);
 }
 
 export function createHomePage(): {
   element: HTMLElement;
-  destroy: () => void;
+  cleanup: () => void;
 } {
   const main = document.createElement('main');
   main.className = 'home-page';
 
   const worksMarkup = projects
     .map(
-      (project) => `
-      <a
-        href="${project.url}"
-        target="_blank"
-        rel="noopener noreferrer"
-        class="work-card"
-      >
-        <div class="work-card-top">
-          <span class="work-index">${project.index}</span>
-          <span class="work-ext" aria-hidden="true">↗</span>
-        </div>
-        <div class="work-preview">
-          ${renderProjectPreview(project)}
-        </div>
-        <div class="work-meta">
-          <h3 class="work-title">${project.title}</h3>
-          <p class="work-subtitle">${project.subtitle}</p>
-        </div>
-      </a>
+      (project, idx) => `
+      <div class="works-card-slot">
+        <a
+          href="${project.url}"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="work-card reveal-card"
+          style="--reveal-delay: ${idx * 90}ms"
+        >
+          <div class="work-card-top">
+            <span class="work-index">${project.index}</span>
+            <span class="work-ext" aria-hidden="true">↗</span>
+          </div>
+          <div class="work-preview">
+            ${renderProjectPreview(project)}
+          </div>
+          <div class="work-meta">
+            <h3 class="work-title">${project.title}</h3>
+            <p class="work-subtitle">${project.subtitle}</p>
+          </div>
+        </a>
+      </div>
     `
     )
     .join('');
@@ -158,6 +173,7 @@ export function createHomePage(): {
       <li class="service-row${service.featured ? ' is-featured' : ''}">
         <span class="service-title">${service.title}</span>
         <span class="service-index">${service.index}</span>
+        <span class="service-rule reveal-rule" aria-hidden="true"></span>
       </li>
     `
   ).join('');
@@ -191,14 +207,18 @@ export function createHomePage(): {
     `;
   }).join('');
 
-  const slidesMarkup = HERO_CAPABILITIES.map((item, idx) => {
+  const problemSlidesMarkup = HERO_CONTRAST_PAIRS.map((pair, idx) => {
     const isActive = idx === 0;
-    return `<span class="kinetic-slide${isActive ? ' is-active' : ''}" aria-hidden="${isActive ? 'false' : 'true'}">${item.phrase}</span>`;
+    return `
+      <div class="problem-slide${isActive ? ' is-active' : ''}" aria-hidden="${isActive ? 'false' : 'true'}">
+        <span class="problem-phrase">${escapeHtml(pair.problem)}<span class="problem-strike" aria-hidden="true"></span></span>
+      </div>
+    `;
   }).join('');
 
-  const indicesMarkup = HERO_CAPABILITIES.map((item, idx) => {
+  const payoffSlidesMarkup = HERO_CONTRAST_PAIRS.map((pair, idx) => {
     const isActive = idx === 0;
-    return `<button type="button" class="hero-index-btn${isActive ? ' is-active' : ''}" data-cap-index="${idx}" aria-pressed="${isActive ? 'true' : 'false'}">${item.index}</button>`;
+    return `<div class="payoff-slide${isActive ? ' is-active' : ''}" aria-hidden="${isActive ? 'false' : 'true'}">${escapeHtml(pair.payoff)}</div>`;
   }).join('');
 
   main.innerHTML = `
@@ -206,66 +226,47 @@ export function createHomePage(): {
       <div class="hero-inner">
         <div class="hero-upper">
           <div class="hero-left">
-            <div class="hero-status" aria-label="Vadodara local time and project availability">
+            <div class="hero-status" aria-label="India local time and project availability">
               <span class="status-dot" aria-hidden="true"></span>
               <span class="status-text">
-                VADODARA, IST <span id="hero-ist-clock">--:--:--</span> · AVAILABLE FOR PROJECTS
+                INDIA, IST <span id="hero-ist-clock">--:--:--</span> · ACCEPTING Q1 2027 PROJECTS
               </span>
             </div>
 
-            <div class="hero-kinetic-group">
-              <div class="hero-headline" role="region" aria-label="Capabilities">
-                <div class="hero-reveal-mask">
-                  <span class="headline-line-static">I turn ideas into</span>
-                </div>
-                <div class="hero-reveal-mask">
-                  <button
-                    type="button"
-                    class="kinetic-slot"
-                    aria-label="Capability ${HERO_CAPABILITIES[0].index}: ${HERO_CAPABILITIES[0].phrase} Click to show next capability."
-                  >
-                    ${slidesMarkup}
-                  </button>
-                </div>
-              </div>
+            <p class="hero-statement">
+              We turn how good a brand is<br class="hero-br" />
+              into how good its website<br class="hero-br" />
+              makes it feel
+            </p>
 
-              <div class="hero-progress-block">
-                <div class="progress-track" aria-hidden="true">
-                  <div class="progress-fill"></div>
-                </div>
-                <div class="hero-index-row">
-                  <div class="hero-indices" role="group" aria-label="Select capability">
-                    ${indicesMarkup}
-                  </div>
-                  <span class="hero-meta-caption">${HERO_CAPABILITIES[0].caption}</span>
-                </div>
+            <div class="hero-contrast-group" role="region" aria-label="Value propositions">
+              <div class="problem-slot">
+                ${problemSlidesMarkup}
+              </div>
+              <div class="kinetic-slot">
+                ${payoffSlidesMarkup}
               </div>
             </div>
-
-            <p class="hero-bio">${site.heroIntro}</p>
           </div>
 
           <div class="hero-right">
-            <div class="hero-cta-magnet">
-              <a href="/contact" class="btn btn-primary hero-cta">LET'S TALK</a>
-            </div>
+            ${renderLetsTalkButton('hero', 'hero-cta')}
           </div>
         </div>
 
         <div class="hero-wordmark-wrap">
-          <h1 class="hero-wordmark">
-            <span class="hero-wordmark-mask">
-              <span class="hero-wordmark-reveal">Dhrupad Pandya</span>
-            </span>
-          </h1>
+          <h1 class="hero-wordmark">Dhrupad Pandya</h1>
         </div>
       </div>
     </section>
 
     <section class="works-section" id="works">
+      <div class="rule-wrap" aria-hidden="true">
+        <div class="section-rule reveal-rule"></div>
+      </div>
       <div class="container">
-        <div class="section-head-left">
-          <h2 class="section-title">Works</h2>
+        <div class="section-head-left reveal-wrap">
+          <h2 class="section-title reveal-line" data-rainbow-header>Works</h2>
           <p class="section-count">Selected (${projects.length})</p>
         </div>
 
@@ -276,24 +277,39 @@ export function createHomePage(): {
     </section>
 
     <section class="services-section" id="services">
+      <div class="rule-wrap" aria-hidden="true">
+        <div class="section-rule reveal-rule"></div>
+      </div>
       <div class="container">
         <div class="services-intro-row">
           <div class="services-intro-spacer" aria-hidden="true"></div>
-          <p class="services-intro">
-            I work with brands big and small, far and wide, on a broad range of services.
-          </p>
+          <div class="reveal-wrap services-intro-wrap">
+            <p class="services-intro reveal-line" data-rainbow-header>
+              I work with brands big and small, far and wide, on a broad range of services.
+            </p>
+          </div>
         </div>
 
-        <ul class="services-list">
-          ${servicesMarkup}
-        </ul>
+        <div class="services-list-wrap">
+          <div class="rule-wrap" aria-hidden="true">
+            <div class="services-top-rule reveal-rule"></div>
+          </div>
+          <ul class="services-list">
+            ${servicesMarkup}
+          </ul>
+        </div>
       </div>
     </section>
 
-    <section class="faq-section" id="about">
+    <section class="faq-section" id="faq">
+      <div class="rule-wrap" aria-hidden="true">
+        <div class="section-rule reveal-rule"></div>
+      </div>
       <div class="container faq-layout">
         <div class="faq-sticky-col">
-          <h2 class="faq-heading">Before we dive in, here are a few key things to note</h2>
+          <div class="reveal-wrap">
+            <h2 class="faq-heading reveal-line" data-rainbow-header>Before we dive in, here are a few key things to note</h2>
+          </div>
         </div>
 
         <div class="faq-list">
@@ -302,13 +318,18 @@ export function createHomePage(): {
       </div>
     </section>
 
-    <section class="cta-section">
+    <section class="cta-section closing-cta">
+      <div class="rule-wrap" aria-hidden="true">
+        <div class="section-rule reveal-rule"></div>
+      </div>
       <div class="container cta-layout">
         <div class="cta-content">
-          <h2 class="cta-heading">
-            <span>Ready to stop</span>
-            <span>underselling yourself?</span>
-          </h2>
+          <div class="reveal-wrap">
+            <h2 class="cta-heading reveal-line" data-rainbow-header>
+              <span>Ready to stop</span>
+              <span>underselling yourself?</span>
+            </h2>
+          </div>
           <p class="cta-subcopy">
             You've built something worth showing off. Let's build the website or custom software that makes it effortless to choose you.
           </p>
@@ -332,7 +353,7 @@ export function createHomePage(): {
               <span>Direct collaboration — no handoffs</span>
             </li>
           </ul>
-          <a href="/contact" class="btn btn-primary cta-btn">Start a Project</a>
+          ${renderStartProjectButton('cta-btn', 'START A PROJECT')}
         </div>
 
         <div class="cta-whitespace" aria-hidden="true"></div>
@@ -340,9 +361,9 @@ export function createHomePage(): {
     </section>
   `;
 
-  // Accordion interaction
   const faqTriggers = Array.from(main.querySelectorAll<HTMLButtonElement>('.faq-trigger'));
   const cleanups: Array<() => void> = [];
+  let resizeTimer: number | undefined;
 
   for (const trigger of faqTriggers) {
     const onClick = () => {
@@ -355,6 +376,15 @@ export function createHomePage(): {
       trigger.setAttribute('aria-expanded', nextOpen ? 'true' : 'false');
       panel.setAttribute('aria-hidden', nextOpen ? 'false' : 'true');
       item.classList.toggle('is-open', nextOpen);
+
+      resizeSmoothScroll();
+      if (resizeTimer !== undefined) {
+        window.clearTimeout(resizeTimer);
+      }
+      resizeTimer = window.setTimeout(() => {
+        resizeSmoothScroll();
+        resizeTimer = undefined;
+      }, 260);
     };
     trigger.addEventListener('click', onClick);
     cleanups.push(() => trigger.removeEventListener('click', onClick));
@@ -362,13 +392,20 @@ export function createHomePage(): {
 
   const cleanupMotion = mountHome(main);
   const cleanupFit = initWordmarkFit(main);
+  const cleanupReveals = initScrollReveals(main);
+  const cleanupBalls = initFibonacciBalls(main);
 
   return {
     element: main,
-    destroy: () => {
+    cleanup: () => {
+      if (resizeTimer !== undefined) {
+        window.clearTimeout(resizeTimer);
+      }
       for (const fn of cleanups) fn();
+      cleanupBalls();
       cleanupMotion();
       cleanupFit();
+      cleanupReveals();
     },
   };
 }

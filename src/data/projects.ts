@@ -8,7 +8,7 @@ export interface ProjectCard {
 }
 
 export const projects: ProjectCard[] = [
-  // Placeholder card — replace title, subtitle, and preview later
+  // Placeholder — replace title, subtitle, and preview later
   {
     index: '[01]',
     title: 'StudentDiscounts.fyi',
@@ -16,7 +16,7 @@ export const projects: ProjectCard[] = [
     url: 'https://studentdiscounts.fyi',
     previewVariant: 'directory',
   },
-  // Placeholder card — replace title, subtitle, and preview later
+  // Placeholder — replace title, subtitle, and preview later
   {
     index: '[02]',
     title: 'JP Associate',
@@ -24,7 +24,7 @@ export const projects: ProjectCard[] = [
     url: 'https://jpassociate.in',
     previewVariant: 'advisory',
   },
-  // Placeholder card — replace title, subtitle, and preview later
+  // Placeholder — replace title, subtitle, and preview later
   {
     index: '[03]',
     title: 'SampleBox',

@@ -1,22 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="dp.">
-  <style>
-    .bg { fill: #FFFCFA; }
-    .fg { fill: #1A1A1A; }
-    @media (prefers-color-scheme: dark) {
-      .bg { fill: #1A1A1A; }
-      .fg { fill: #FFFCFA; }
-    }
-  </style>
-  <rect class="bg" width="64" height="64" rx="14" />
-  <text
-    class="fg"
-    x="50%"
-    y="53%"
-    text-anchor="middle"
-    dominant-baseline="middle"
-    font-family="'Geist', system-ui, -apple-system, sans-serif"
-    font-size="30"
-    font-weight="600"
-    letter-spacing="-1.5"
-  >dp.</text>
+<svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect width="64" height="64" rx="14" fill="#FFFCFA" />
+  <g transform="translate(9.5, 2.5)">
+    <ellipse cx="22.5" cy="29.5" rx="21.5" ry="28.5" stroke="#1A1A1A" stroke-width="2" />
+    <text x="17.5" y="38" text-anchor="middle" font-family="'Apple Garamond', 'EB Garamond', Garamond, Georgia, serif" font-size="33" font-weight="400" fill="#1A1A1A">D</text>
+    <text x="27" y="45" text-anchor="middle" font-family="'Apple Garamond', 'EB Garamond', Garamond, Georgia, serif" font-size="33" font-weight="400" fill="#1A1A1A">P</text>
+  </g>
 </svg>

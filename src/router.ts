@@ -1,3 +1,5 @@
+import { resizeSmoothScroll, scrollToTarget } from './ui/smoothScroll';
+
 export type RoutePath = '/' | '/contact';
 
 export interface RouteState {
@@ -24,22 +26,12 @@ function isSpaRoute(pathname: string): boolean {
   return cleaned === '/' || cleaned === '/contact';
 }
 
-export function scrollToTarget(hash: string): void {
-  const prefersReduced =
-    typeof window.matchMedia === 'function' &&
-    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const behavior: ScrollBehavior = prefersReduced ? 'auto' : 'smooth';
-
+export function navigateToHash(hash: string): void {
   if (hash) {
-    const id = hash.startsWith('#') ? hash.slice(1) : hash;
-    const target = document.getElementById(id);
-    if (target) {
-      target.scrollIntoView({ behavior, block: 'start' });
-      return;
-    }
+    scrollToTarget(hash, { offset: -20 });
+    return;
   }
-
-  window.scrollTo({ top: 0, behavior: 'auto' });
+  scrollToTarget(0, { immediate: true });
 }
 
 export function createRouter(onNavigate: (state: RouteState) => void): {
@@ -52,9 +44,10 @@ export function createRouter(onNavigate: (state: RouteState) => void): {
     document.title = getRouteTitle(route);
     if (!replaceHashOnly) {
       onNavigate({ route, hash });
+      resizeSmoothScroll();
     }
     window.requestAnimationFrame(() => {
-      scrollToTarget(hash);
+      navigateToHash(hash);
     });
   };
 
@@ -72,16 +65,9 @@ export function createRouter(onNavigate: (state: RouteState) => void): {
 
     if (nextUrl === currentUrl) {
       if (url.hash) {
-        scrollToTarget(url.hash);
+        navigateToHash(url.hash);
       } else {
-        window.scrollTo({
-          top: 0,
-          behavior:
-            typeof window.matchMedia === 'function' &&
-            window.matchMedia('(prefers-reduced-motion: reduce)').matches
-              ? 'auto'
-              : 'smooth',
-        });
+        scrollToTarget(0);
       }
       return;
     }
@@ -139,7 +125,6 @@ export function createRouter(onNavigate: (state: RouteState) => void): {
   document.addEventListener('click', onDocumentClick);
   window.addEventListener('popstate', onPopState);
 
-  // Initial route setup
   const initialRoute = normalizeRoute(window.location.pathname);
   document.title = getRouteTitle(initialRoute);
 
