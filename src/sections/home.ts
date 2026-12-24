@@ -1,9 +1,9 @@
 import { renderLetsTalkButton, renderStartProjectButton } from '../components/buttons';
 import { projects, type ProjectCard } from '../data/projects';
-import { initFibonacciBalls } from '../ui/fibonacciBalls';
 import { HERO_CONTRAST_PAIRS, mountHome } from '../ui/heroMotion';
 import { initScrollReveals } from '../ui/reveal';
 import { resizeSmoothScroll } from '../ui/smoothScroll';
+import { initWaterRipples } from '../ui/waterRipples';
 import { initWordmarkFit } from '../ui/wordmarkFit';
 
 interface ServiceItem {
@@ -250,12 +250,12 @@ export function createHomePage(): {
           </div>
 
           <div class="hero-right">
-            ${renderLetsTalkButton('hero', 'hero-cta')}
+            ${renderLetsTalkButton('hero', 'hero-cta', 'hero-lets-talk', 'data-water-float')}
           </div>
         </div>
 
         <div class="hero-wordmark-wrap">
-          <h1 class="hero-wordmark">Dhrupad Pandya</h1>
+          <h1 class="hero-wordmark" data-water-float>Dhrupad Pandya</h1>
         </div>
       </div>
     </section>
@@ -266,7 +266,7 @@ export function createHomePage(): {
       </div>
       <div class="container">
         <div class="section-head-left reveal-wrap">
-          <h2 class="section-title reveal-line" data-rainbow-header>Works</h2>
+          <h2 class="section-title reveal-line" data-water-float>Works</h2>
           <p class="section-count">Selected (${projects.length})</p>
         </div>
 
@@ -284,7 +284,7 @@ export function createHomePage(): {
         <div class="services-intro-row">
           <div class="services-intro-spacer" aria-hidden="true"></div>
           <div class="reveal-wrap services-intro-wrap">
-            <p class="services-intro reveal-line" data-rainbow-header>
+            <p class="services-intro reveal-line" data-water-float>
               I work with brands big and small, far and wide, on a broad range of services.
             </p>
           </div>
@@ -308,7 +308,7 @@ export function createHomePage(): {
       <div class="container faq-layout">
         <div class="faq-sticky-col">
           <div class="reveal-wrap">
-            <h2 class="faq-heading reveal-line" data-rainbow-header>Before we dive in, here are a few key things to note</h2>
+            <h2 class="faq-heading reveal-line" data-water-float>Before we dive in, here are a few key things to note</h2>
           </div>
         </div>
 
@@ -325,7 +325,7 @@ export function createHomePage(): {
       <div class="container cta-layout">
         <div class="cta-content">
           <div class="reveal-wrap">
-            <h2 class="cta-heading reveal-line" data-rainbow-header>
+            <h2 class="cta-heading reveal-line" data-water-float>
               <span>Ready to stop</span>
               <span>underselling yourself?</span>
             </h2>
@@ -393,7 +393,7 @@ export function createHomePage(): {
   const cleanupMotion = mountHome(main);
   const cleanupFit = initWordmarkFit(main);
   const cleanupReveals = initScrollReveals(main);
-  const cleanupBalls = initFibonacciBalls(main);
+  const cleanupWater = initWaterRipples(main);
 
   return {
     element: main,
@@ -402,7 +402,7 @@ export function createHomePage(): {
         window.clearTimeout(resizeTimer);
       }
       for (const fn of cleanups) fn();
-      cleanupBalls();
+      cleanupWater();
       cleanupMotion();
       cleanupFit();
       cleanupReveals();

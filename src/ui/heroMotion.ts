@@ -228,11 +228,11 @@ export function mountHome(root: HTMLElement): () => void {
   const updateParallax = (scroll: number) => {
     if (isDestroyed || !heroWordmark) return;
     if (prefersReducedMotion || window.innerWidth < 768 || scroll <= 0) {
-      heroWordmark.style.transform = 'translate3d(0, 0px, 0)';
+      heroWordmark.style.translate = '0px 0px';
       return;
     }
     const offset = Math.min(24, scroll * 0.06);
-    heroWordmark.style.transform = `translate3d(0, ${(-offset).toFixed(2)}px, 0)`;
+    heroWordmark.style.translate = `0px ${(-offset).toFixed(2)}px`;
   };
 
   const cleanupScroll = prefersReducedMotion ? () => {} : onSmoothScroll(updateParallax);
@@ -252,5 +252,8 @@ export function mountHome(root: HTMLElement): () => void {
     cleanupMagnetic();
     cleanupScroll();
     window.removeEventListener('resize', onResize);
+    if (heroWordmark) {
+      heroWordmark.style.translate = '';
+    }
   };
 }

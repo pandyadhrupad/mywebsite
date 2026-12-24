@@ -85,25 +85,16 @@ a {
 }
 
 /* ===========================
-   Three.js Fibonacci Overlay
+   Canvas 2D Pond Water Overlay
    =========================== */
 
-.fib-balls-canvas {
+.water-ripples-canvas {
   position: fixed;
   inset: 0;
   width: 100vw;
   height: 100vh;
   pointer-events: none;
-  z-index: 15;
-}
-
-.rainbow-brush-canvas {
-  position: fixed;
-  inset: 0;
-  width: 100vw;
-  height: 100vh;
-  pointer-events: none;
-  z-index: 16;
+  z-index: 1;
 }
 
 /* ===========================
@@ -245,9 +236,11 @@ a:focus-visible > .roll-link > span,
   cursor: pointer;
   flex-shrink: 0;
   border: none;
-  transform: translate3d(var(--mag-x, 0px), var(--mag-y, 0px), 0);
+  translate: var(--mag-x, 0px) var(--mag-y, 0px);
+  scale: 1;
   transition:
-    transform 320ms cubic-bezier(0.22, 1, 0.36, 1),
+    translate 320ms cubic-bezier(0.22, 1, 0.36, 1),
+    scale 320ms cubic-bezier(0.22, 1, 0.36, 1),
     background-color 200ms ease;
   will-change: transform;
 }
@@ -279,11 +272,11 @@ a:focus-visible > .roll-link > span,
 }
 
 .btn-lets-talk.is-collected {
-  transform: translate3d(var(--mag-x, 0px), var(--mag-y, 0px), 0) scale(1.07);
+  scale: 1.07;
 }
 
 .btn-lets-talk:active {
-  transform: translate3d(var(--mag-x, 0px), var(--mag-y, 0px), 0) scale(0.95);
+  scale: 0.95;
 }
 
 .btn-lets-talk:focus-visible {
@@ -632,8 +625,10 @@ html.js-reveal-ready .reveal-rule.is-revealed {
 }
 
 .hero-section {
+  position: relative;
+  z-index: 2;
   width: 100%;
-  background-color: var(--bg);
+  background-color: transparent;
   padding: clamp(20px, 2.8vh, 40px) var(--edge-pad) clamp(12px, 1.8vh, 20px);
   display: flex;
   flex-direction: column;
@@ -867,23 +862,6 @@ html.js-reveal-ready .reveal-rule.is-revealed {
   }
 }
 
-[data-rainbow-header].is-rainbow-charged,
-[data-rainbow-header].is-rainbow-charged span {
-  background: linear-gradient(90deg, #DC4C27, #FF9500, #FFCC00, #28CD41, #00C7BE, #007AFF, #AF52DE, #DC4C27);
-  background-size: 200% auto;
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  -webkit-text-fill-color: transparent;
-  animation: rainbowFlow 4.5s linear infinite;
-}
-
-@keyframes rainbowFlow {
-  to {
-    background-position: 200% center;
-  }
-}
-
 /* ===========================
    Home: Works
    =========================== */
@@ -895,7 +873,9 @@ html.js-reveal-ready .reveal-rule.is-revealed {
 }
 
 .works-section {
-  background-color: var(--bg);
+  position: relative;
+  z-index: 2;
+  background-color: transparent;
   padding-bottom: clamp(44px, 6vw, 76px);
 }
 
@@ -1053,7 +1033,9 @@ html.js-reveal-ready .reveal-rule.is-revealed {
    =========================== */
 
 .services-section {
-  background-color: var(--bg);
+  position: relative;
+  z-index: 2;
+  background-color: transparent;
   padding-bottom: clamp(44px, 6vw, 76px);
 }
 
@@ -1156,7 +1138,9 @@ html.js-reveal-ready .reveal-rule.is-revealed {
    =========================== */
 
 .faq-section {
-  background-color: var(--bg);
+  position: relative;
+  z-index: 2;
+  background-color: transparent;
   padding-bottom: clamp(44px, 6vw, 76px);
 }
 
@@ -1281,7 +1265,9 @@ html.js-reveal-ready .reveal-rule.is-revealed {
    =========================== */
 
 .cta-section {
-  background-color: var(--bg);
+  position: relative;
+  z-index: 2;
+  background-color: transparent;
   padding-bottom: clamp(48px, 6.5vw, 84px);
 }
 
@@ -2130,7 +2116,9 @@ html.js-reveal-ready .reveal-rule.is-revealed {
    =========================== */
 
 .site-footer {
-  background-color: var(--bg);
+  position: relative;
+  z-index: 2;
+  background-color: transparent;
   padding-bottom: clamp(16px, 2.5vh, 28px);
 }
 
@@ -2261,8 +2249,7 @@ html.js-reveal-ready .reveal-rule.is-revealed {
     scroll-behavior: auto;
   }
 
-  .fib-balls-canvas,
-  .rainbow-brush-canvas {
+  .water-ripples-canvas {
     display: none !important;
   }
 
@@ -2287,14 +2274,6 @@ html.js-reveal-ready .reveal-rule.is-revealed {
     opacity: 1 !important;
     transform: none !important;
     transition: none !important;
-  }
-
-  [data-rainbow-header].is-rainbow-charged,
-  [data-rainbow-header].is-rainbow-charged span {
-    background: none !important;
-    color: var(--ink) !important;
-    -webkit-text-fill-color: var(--ink) !important;
-    animation: none !important;
   }
 
   .problem-slide.is-struck .problem-strike {

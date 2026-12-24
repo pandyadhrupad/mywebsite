@@ -35,14 +35,16 @@ export function renderRollLink({ href, label, className = '', attrs = '' }: Roll
 export function renderLetsTalkButton(
   variant: 'hero' | 'footer' = 'hero',
   className = '',
-  id = ''
+  id = '',
+  attrs = ''
 ): string {
   const variantClass = variant === 'footer' ? 'btn-lets-talk--footer' : 'btn-lets-talk--hero';
   const extra = className ? ` ${className}` : '';
   const idAttr = id ? ` id="${escapeHtml(id)}"` : '';
+  const extraAttrs = attrs ? ` ${attrs}` : '';
   return `
     <div class="magnet-wrap">
-      <a href="/contact"${idAttr} class="btn-lets-talk ${variantClass}${extra}">
+      <a href="/contact"${idAttr} class="btn-lets-talk ${variantClass}${extra}"${extraAttrs}>
         <span class="lt-text">Let's Talk</span>
         <svg
           class="lt-arrow"

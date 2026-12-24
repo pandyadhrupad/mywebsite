@@ -18,7 +18,7 @@ export function createFooter(): {
     <div class="container footer-main">
       <div class="footer-grid">
         <div class="footer-col footer-col-cta">
-          ${renderLetsTalkButton('footer', 'footer-cta', 'footer-lets-talk')}
+          ${renderLetsTalkButton('footer', 'footer-cta', 'footer-lets-talk', 'data-water-float')}
         </div>
 
         <nav class="footer-col footer-nav" aria-label="Footer navigation">
@@ -51,7 +51,7 @@ export function createFooter(): {
     </div>
 
     <div class="container footer-wordmark-wrap">
-      <div class="footer-wordmark reveal-line" aria-hidden="true">Dhrupad</div>
+      <div class="footer-wordmark reveal-line" data-water-float aria-hidden="true">Dhrupad</div>
     </div>
   `;
 
