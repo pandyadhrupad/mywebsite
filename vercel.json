@@ -10,6 +10,12 @@
       "permanent": false
     }
   ],
+  "rewrites": [
+    {
+      "source": "/(.*)",
+      "destination": "/index.html"
+    }
+  ],
   "headers": [
     {
       "source": "/(.*)",
@@ -42,7 +48,7 @@
       ]
     },
     {
-      "source": "/(favicon\\.svg|og-card\\.png)",
+      "source": "/(favicon\\.svg|og-card\\.png|dhrupad\\.jpg)",
       "headers": [
         {
           "key": "Cache-Control",
