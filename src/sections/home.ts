@@ -1,5 +1,6 @@
 import { projects, type ProjectCard } from '../data/projects';
 import { site } from '../data/site';
+import { HERO_CAPABILITIES, mountHome } from '../ui/heroMotion';
 import { initWordmarkFit } from '../ui/wordmarkFit';
 
 interface ServiceItem {
@@ -190,28 +191,73 @@ export function createHomePage(): {
     `;
   }).join('');
 
+  const slidesMarkup = HERO_CAPABILITIES.map((item, idx) => {
+    const isActive = idx === 0;
+    return `<span class="kinetic-slide${isActive ? ' is-active' : ''}" aria-hidden="${isActive ? 'false' : 'true'}">${item.phrase}</span>`;
+  }).join('');
+
+  const indicesMarkup = HERO_CAPABILITIES.map((item, idx) => {
+    const isActive = idx === 0;
+    return `<button type="button" class="hero-index-btn${isActive ? ' is-active' : ''}" data-cap-index="${idx}" aria-pressed="${isActive ? 'true' : 'false'}">${item.index}</button>`;
+  }).join('');
+
   main.innerHTML = `
     <section class="hero-section">
       <div class="hero-inner">
         <div class="hero-upper">
           <div class="hero-left">
-            <div class="hero-portrait">
-              <img
-                src="${site.heroPhoto}"
-                alt="${site.name}"
-                class="hero-portrait-img"
-              />
+            <div class="hero-status" aria-label="Vadodara local time and project availability">
+              <span class="status-dot" aria-hidden="true"></span>
+              <span class="status-text">
+                VADODARA, IST <span id="hero-ist-clock">--:--:--</span> · AVAILABLE FOR PROJECTS
+              </span>
             </div>
+
+            <div class="hero-kinetic-group">
+              <div class="hero-headline" role="region" aria-label="Capabilities">
+                <div class="hero-reveal-mask">
+                  <span class="headline-line-static">I turn ideas into</span>
+                </div>
+                <div class="hero-reveal-mask">
+                  <button
+                    type="button"
+                    class="kinetic-slot"
+                    aria-label="Capability ${HERO_CAPABILITIES[0].index}: ${HERO_CAPABILITIES[0].phrase} Click to show next capability."
+                  >
+                    ${slidesMarkup}
+                  </button>
+                </div>
+              </div>
+
+              <div class="hero-progress-block">
+                <div class="progress-track" aria-hidden="true">
+                  <div class="progress-fill"></div>
+                </div>
+                <div class="hero-index-row">
+                  <div class="hero-indices" role="group" aria-label="Select capability">
+                    ${indicesMarkup}
+                  </div>
+                  <span class="hero-meta-caption">${HERO_CAPABILITIES[0].caption}</span>
+                </div>
+              </div>
+            </div>
+
+            <p class="hero-bio">${site.heroIntro}</p>
           </div>
 
           <div class="hero-right">
-            <p class="hero-intro">${site.heroIntro}</p>
-            <a href="/contact" class="btn btn-primary hero-cta">LET'S TALK</a>
+            <div class="hero-cta-magnet">
+              <a href="/contact" class="btn btn-primary hero-cta">LET'S TALK</a>
+            </div>
           </div>
         </div>
 
         <div class="hero-wordmark-wrap">
-          <h1 class="hero-wordmark">Dhrupad Pandya</h1>
+          <h1 class="hero-wordmark">
+            <span class="hero-wordmark-mask">
+              <span class="hero-wordmark-reveal">Dhrupad Pandya</span>
+            </span>
+          </h1>
         </div>
       </div>
     </section>
@@ -294,20 +340,6 @@ export function createHomePage(): {
     </section>
   `;
 
-  // Portrait fallback without broken image icon
-  const portraitWrap = main.querySelector<HTMLElement>('.hero-portrait');
-  const portraitImg = main.querySelector<HTMLImageElement>('.hero-portrait-img');
-  const onPortraitError = () => {
-    if (!portraitWrap) return;
-    portraitWrap.innerHTML = `
-      <div class="portrait-fallback" role="img" aria-label="${site.name} portrait placeholder">
-        <span class="portrait-fallback-initials">DP</span>
-        <span class="portrait-fallback-path">public/dhrupad.jpg</span>
-      </div>
-    `;
-  };
-  portraitImg?.addEventListener('error', onPortraitError);
-
   // Accordion interaction
   const faqTriggers = Array.from(main.querySelectorAll<HTMLButtonElement>('.faq-trigger'));
   const cleanups: Array<() => void> = [];
@@ -328,13 +360,14 @@ export function createHomePage(): {
     cleanups.push(() => trigger.removeEventListener('click', onClick));
   }
 
+  const cleanupMotion = mountHome(main);
   const cleanupFit = initWordmarkFit(main);
 
   return {
     element: main,
     destroy: () => {
-      portraitImg?.removeEventListener('error', onPortraitError);
       for (const fn of cleanups) fn();
+      cleanupMotion();
       cleanupFit();
     },
   };

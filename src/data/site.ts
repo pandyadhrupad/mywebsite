@@ -24,7 +24,7 @@ export interface SiteConfig {
 
 export const site: SiteConfig = {
   name: 'Dhrupad Pandya',
-  tagline: 'websites, apps and growth',
+  tagline: 'WEBSITES, APPS AND GROWTH',
   copyright: 'Dhrupad Pandya © 2026',
   email: 'hi@dhrupad.dev',
   phone: '+91 90999 29535',
@@ -40,7 +40,7 @@ export const site: SiteConfig = {
   },
   heroPhoto: '/dhrupad.jpg',
   heroIntro:
-    'Independent developer in Vadodara. Fast websites, custom business software, Android apps, and lead research that brings in real customers.',
+    'Independent developer in Vadodara. Building fast, mobile-first websites, software, and research for businesses that care about results.',
   calComLink: '',
   formEndpoint: '',
 };

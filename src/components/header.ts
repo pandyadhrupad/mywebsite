@@ -31,9 +31,8 @@ export function createHeader(initialRoute: RoutePath): HeaderController {
         <a href="/#about" class="nav-link">ABOUT</a>
         <a href="/#works" class="nav-link">WORKS</a>
         <a href="/contact" class="nav-link" data-nav-contact>CONTACT</a>
+        <a href="/contact" class="btn btn-primary nav-cta">START A PROJECT</a>
       </nav>
-
-      <a href="/contact" class="btn btn-primary nav-cta">START A PROJECT</a>
 
       <button
         type="button"
