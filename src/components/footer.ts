@@ -48,7 +48,7 @@ export function createFooter(): {
     </div>
 
     <div class="container footer-wordmark-wrap">
-      <div class="footer-wordmark" aria-hidden="true">DHRUPAD</div>
+      <div class="footer-wordmark" aria-hidden="true">Dhrupad</div>
     </div>
   `;
 

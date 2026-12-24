@@ -40,7 +40,7 @@ export const site: SiteConfig = {
   },
   heroPhoto: '/dhrupad.jpg',
   heroIntro:
-    'Independent developer based in Vadodara. I build fast websites, custom business software, and Android apps—plus lead research that helps businesses win more customers.',
+    'Independent developer in Vadodara. Fast websites, custom business software, Android apps, and lead research that brings in real customers.',
   calComLink: '',
   formEndpoint: '',
 };

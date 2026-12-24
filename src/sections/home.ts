@@ -192,7 +192,7 @@ export function createHomePage(): {
 
   main.innerHTML = `
     <section class="hero-section">
-      <div class="container hero-inner">
+      <div class="hero-inner">
         <div class="hero-upper">
           <div class="hero-left">
             <div class="hero-portrait">
@@ -202,16 +202,16 @@ export function createHomePage(): {
                 class="hero-portrait-img"
               />
             </div>
-            <p class="hero-intro">${site.heroIntro}</p>
           </div>
 
           <div class="hero-right">
+            <p class="hero-intro">${site.heroIntro}</p>
             <a href="/contact" class="btn btn-primary hero-cta">LET'S TALK</a>
           </div>
         </div>
 
         <div class="hero-wordmark-wrap">
-          <h1 class="hero-wordmark">DHRUPAD PANDYA</h1>
+          <h1 class="hero-wordmark">Dhrupad Pandya</h1>
         </div>
       </div>
     </section>

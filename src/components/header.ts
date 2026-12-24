@@ -14,12 +14,12 @@ export function createHeader(initialRoute: RoutePath): HeaderController {
   header.id = 'site-header';
 
   header.innerHTML = `
-    <div class="container header-inner">
+    <div class="header-inner">
       <a href="/" class="brand-cluster" aria-label="${site.name} — Home">
         <svg viewBox="0 0 45 59" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="DP Monogram" class="brand-logo">
           <ellipse cx="22.5" cy="29.5" rx="21.5" ry="28.5" stroke="#1A1A1A" stroke-width="1.8" />
-          <text x="17.5" y="38" text-anchor="middle" font-family="'Apple Garamond', 'EB Garamond', Garamond, Georgia, serif" font-size="33" font-weight="400" fill="#1A1A1A">D</text>
-          <text x="27" y="45" text-anchor="middle" font-family="'Apple Garamond', 'EB Garamond', Garamond, Georgia, serif" font-size="33" font-weight="400" fill="#1A1A1A">P</text>
+          <text x="17.5" y="36.5" text-anchor="middle" font-family="'Geist', system-ui, sans-serif" font-size="27" font-weight="500" letter-spacing="-0.03em" fill="#1A1A1A">D</text>
+          <text x="27.5" y="42.5" text-anchor="middle" font-family="'Geist', system-ui, sans-serif" font-size="27" font-weight="500" letter-spacing="-0.03em" fill="#1A1A1A">P</text>
         </svg>
         <span class="brand-meta">
           <span class="brand-tagline">${site.tagline}</span>
@@ -31,8 +31,9 @@ export function createHeader(initialRoute: RoutePath): HeaderController {
         <a href="/#about" class="nav-link">ABOUT</a>
         <a href="/#works" class="nav-link">WORKS</a>
         <a href="/contact" class="nav-link" data-nav-contact>CONTACT</a>
-        <a href="/contact" class="btn btn-primary nav-cta">START A PROJECT</a>
       </nav>
+
+      <a href="/contact" class="btn btn-primary nav-cta">START A PROJECT</a>
 
       <button
         type="button"
@@ -45,7 +46,7 @@ export function createHeader(initialRoute: RoutePath): HeaderController {
     </div>
 
     <div id="mobile-nav-drawer" class="mobile-drawer" hidden>
-      <nav class="container mobile-drawer-nav" aria-label="Mobile navigation">
+      <nav class="mobile-drawer-nav" aria-label="Mobile navigation">
         <a href="/#about" class="mobile-drawer-link">ABOUT</a>
         <a href="/#works" class="mobile-drawer-link">WORKS</a>
         <a href="/contact" class="mobile-drawer-link" data-nav-contact>CONTACT</a>
