@@ -500,11 +500,6 @@ export function createContactPage(): {
               </div>
             </div>
 
-            <div class="direct-row direct-phone-row">
-              <span class="direct-label">Phone</span>
-              <a href="${site.phoneHref}" class="direct-phone-link">${site.phone}</a>
-            </div>
-
             <div class="direct-socials-row">
               <span class="meta-label">SOCIALS</span>
               <div class="socials-links">

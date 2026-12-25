@@ -2749,19 +2749,6 @@ html.js-reveal-ready .reveal-rule.is-revealed {
   border-color: var(--ink);
 }
 
-.direct-phone-link {
-  font-size: 1.0625rem;
-  font-weight: 500;
-  text-decoration: none;
-  color: var(--ink);
-  width: fit-content;
-}
-
-.direct-phone-link:hover {
-  text-decoration: underline;
-  text-underline-offset: 4px;
-}
-
 .direct-socials-row {
   display: flex;
   flex-direction: column;

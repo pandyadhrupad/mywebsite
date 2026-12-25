@@ -9,8 +9,6 @@ export interface SiteConfig {
   tagline: string;
   copyright: string;
   email: string;
-  phone: string;
-  phoneHref: string;
   socials: {
     x: SocialLink;
     linkedin: string;
@@ -25,8 +23,6 @@ export const site: SiteConfig = {
   tagline: 'WEBSITES, APPS AND GROWTH',
   copyright: 'Dhrupad Pandya © 2026',
   email: 'hi@dhrupad.dev',
-  phone: '+91 90999 29535',
-  phoneHref: 'tel:+919099929535',
   socials: {
     x: {
       label: 'X',

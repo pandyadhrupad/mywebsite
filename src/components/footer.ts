@@ -46,7 +46,6 @@ export function createFooter(): {
               </svg>
             </button>
           </div>
-          <a href="${site.phoneHref}" class="footer-link footer-connect-link">${site.phone}</a>
           <div class="footer-socials-row">
             <a href="${site.socials.x.url}" class="footer-social-link" target="_blank" rel="noopener noreferrer">${site.socials.x.label} ↗</a>
             <a href="${site.socials.linkedin}" class="footer-social-link" target="_blank" rel="noopener noreferrer">LinkedIn ↗</a>

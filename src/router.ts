@@ -125,8 +125,7 @@ export function createRouter(onNavigate: (state: RouteState) => void): {
     if (
       anchor.target === '_blank' ||
       anchor.hasAttribute('download') ||
-      rawHref.startsWith('mailto:') ||
-      rawHref.startsWith('tel:')
+      rawHref.startsWith('mailto:')
     ) {
       return;
     }
