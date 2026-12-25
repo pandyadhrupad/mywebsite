@@ -1,6 +1,7 @@
+import { getProjectBySlug } from './data/projects';
 import { resizeSmoothScroll, scrollToTarget } from './ui/smoothScroll';
 
-export type RoutePath = '/' | '/contact';
+export type RoutePath = string;
 
 export interface RouteState {
   route: RoutePath;
@@ -12,18 +13,39 @@ export function normalizeRoute(pathname: string): RoutePath {
   if (cleaned === '/contact') {
     return '/contact';
   }
+  if (cleaned.startsWith('/work/')) {
+    const slug = cleaned.slice('/work/'.length);
+    if (getProjectBySlug(slug)) {
+      return `/work/${slug}`;
+    }
+  }
   return '/';
 }
 
 export function getRouteTitle(route: RoutePath): string {
-  return route === '/contact'
-    ? 'Contact — Dhrupad Pandya'
-    : 'Dhrupad Pandya — Websites, Apps and Growth';
+  if (route === '/contact') {
+    return 'Contact — Dhrupad Pandya';
+  }
+  if (route.startsWith('/work/')) {
+    const slug = route.slice('/work/'.length);
+    const project = getProjectBySlug(slug);
+    if (project) {
+      return `${project.title} — Dhrupad Pandya`;
+    }
+  }
+  return 'Dhrupad Pandya — Websites, Apps and Growth';
 }
 
 function isSpaRoute(pathname: string): boolean {
   const cleaned = pathname.replace(/\/+$/, '') || '/';
-  return cleaned === '/' || cleaned === '/contact';
+  if (cleaned === '/' || cleaned === '/contact') {
+    return true;
+  }
+  if (cleaned.startsWith('/work/')) {
+    const slug = cleaned.slice('/work/'.length);
+    return Boolean(getProjectBySlug(slug));
+  }
+  return false;
 }
 
 export function navigateToHash(hash: string): void {

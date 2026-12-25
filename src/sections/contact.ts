@@ -30,18 +30,18 @@ const SERVICE_OPTIONS = [
 
 const BUDGET_OPTIONS = [
   'Under ₹25,000 / $300',
-  '₹25,000 – ₹50,000 / $300 – $600',
-  '₹50,000 – ₹1,50,000 / $600 – $1,800',
-  '₹1,50,000 – ₹3,00,000 / $1,800 – $3,500',
+  '₹25,000 to ₹50,000 / $300 to $600',
+  '₹50,000 to ₹1,50,000 / $600 to $1,800',
+  '₹1,50,000 to ₹3,00,000 / $1,800 to $3,500',
   '₹3,00,000+ / $3,500+',
   'Not sure yet',
 ];
 
 const TIMELINE_OPTIONS = [
   'As soon as possible',
-  '2 – 4 weeks',
-  '4 – 8 weeks',
-  '2 – 3 months',
+  '2 to 4 weeks',
+  '4 to 8 weeks',
+  '2 to 3 months',
   'Flexible / Exploring',
 ];
 
@@ -135,7 +135,7 @@ function getWeekday(date: CalendarDate): number {
 
 function isDateAvailable(date: CalendarDate, today: CalendarDate): boolean {
   if (compareDates(date, today) < 0) return false;
-  return getWeekday(date) !== 0; // Mon–Sat available
+  return getWeekday(date) !== 0; // Mon-Sat available
 }
 
 function getInitialSelectedDate(today: CalendarDate): CalendarDate {
@@ -229,7 +229,7 @@ function buildMailtoHref(
   use24h: boolean,
   form: IntakeFormState
 ): string {
-  const subject = `Project inquiry — ${form.name.trim()} (${formatFullDateSummary(selectedDate)}, ${formatTimeSlot(selectedSlot, use24h)} IST)`;
+  const subject = `Project inquiry: ${form.name.trim()} (${formatFullDateSummary(selectedDate)}, ${formatTimeSlot(selectedSlot, use24h)} IST)`;
   const body = buildBriefText(selectedDate, selectedSlot, use24h, form);
   return `mailto:${site.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 }
@@ -837,7 +837,7 @@ function mountCustomBookingFlow(container: HTMLElement): void {
         </div>
 
         <p class="intake-note">
-          Submitting sends a preferred time request — I'll confirm the Google Meet invite over email within 24 hours.
+          Submitting sends a preferred time request, and I'll confirm the Google Meet invite over email within 24 hours.
         </p>
 
         ${submitError ? `<p class="form-submit-error" role="alert">${escapeHtml(submitError)}</p>` : ''}

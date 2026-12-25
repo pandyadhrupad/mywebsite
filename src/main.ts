@@ -5,6 +5,7 @@ import { site } from './data/site';
 import { createRouter, navigateToHash, normalizeRoute, type RoutePath } from './router';
 import { createContactPage } from './sections/contact';
 import { createHomePage } from './sections/home';
+import { createWorkDetailPage } from './sections/workDetail';
 import { initCopyShortcut } from './ui/clipboard';
 import { initSmoothScroll, resizeSmoothScroll } from './ui/smoothScroll';
 
@@ -30,7 +31,13 @@ if (appRoot) {
     header.setActiveRoute(route);
 
     activePage?.cleanup();
-    activePage = route === '/contact' ? createContactPage() : createHomePage();
+    if (route === '/contact') {
+      activePage = createContactPage();
+    } else if (route.startsWith('/work/')) {
+      activePage = createWorkDetailPage(route.slice('/work/'.length));
+    } else {
+      activePage = createHomePage();
+    }
     viewSlot.replaceChildren(activePage.element);
     resizeSmoothScroll();
   };

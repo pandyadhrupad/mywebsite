@@ -29,7 +29,7 @@ export function createHeader(initialRoute: RoutePath): HeaderController {
       </a>
 
       <nav class="desktop-nav" aria-label="Primary navigation">
-        ${renderRollLink({ href: '/#works', label: 'WORKS', className: 'nav-link' })}
+        ${renderRollLink({ href: '/#works', label: 'WORKS', className: 'nav-link', attrs: 'data-nav-works' })}
         ${renderRollLink({ href: '/contact', label: 'CONTACT', className: 'nav-link', attrs: 'data-nav-contact' })}
       </nav>
 
@@ -45,7 +45,7 @@ export function createHeader(initialRoute: RoutePath): HeaderController {
 
     <div id="mobile-nav-drawer" class="mobile-drawer" hidden>
       <nav class="mobile-drawer-nav" aria-label="Mobile navigation">
-        <a href="/#works" class="mobile-drawer-link">WORKS</a>
+        <a href="/#works" class="mobile-drawer-link" data-nav-works>WORKS</a>
         <a href="/contact" class="mobile-drawer-link" data-nav-contact>CONTACT</a>
       </nav>
     </div>
@@ -53,6 +53,7 @@ export function createHeader(initialRoute: RoutePath): HeaderController {
 
   const menuBtn = header.querySelector<HTMLButtonElement>('.mobile-menu-btn')!;
   const drawer = header.querySelector<HTMLElement>('#mobile-nav-drawer')!;
+  const worksLinks = Array.from(header.querySelectorAll<HTMLAnchorElement>('[data-nav-works]'));
   const contactLinks = Array.from(header.querySelectorAll<HTMLAnchorElement>('[data-nav-contact]'));
 
   let isOpen = false;
@@ -77,8 +78,21 @@ export function createHeader(initialRoute: RoutePath): HeaderController {
   };
 
   const setActiveRoute = (route: RoutePath) => {
+    const isWorks = route.startsWith('/work/');
+    const isContact = route === '/contact';
+
+    for (const link of worksLinks) {
+      if (isWorks) {
+        link.classList.add('is-active');
+        link.setAttribute('aria-current', 'page');
+      } else {
+        link.classList.remove('is-active');
+        link.removeAttribute('aria-current');
+      }
+    }
+
     for (const link of contactLinks) {
-      if (route === '/contact') {
+      if (isContact) {
         link.classList.add('is-active');
         link.setAttribute('aria-current', 'page');
       } else {
