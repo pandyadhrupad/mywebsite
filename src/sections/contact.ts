@@ -461,11 +461,29 @@ export function createContactPage(): {
             <p>
               Before we talk, I'll spend time with your business and your market, so we can go straight to what matters. No hard sell. You'll leave with a clear next step, and if we're a good fit, a fixed-price proposal follows.
             </p>
+            <p class="contact-intro-note">
+              We'll go over what you're trying to fix, rough scope, and whether we're a good fit.
+            </p>
           </div>
 
           <div class="booking-block">
             <div class="section-eyebrow">PICK A TIME</div>
             <div id="booking-widget-root" class="booking-widget-root"></div>
+            ${
+              site.calComLink.trim()
+                ? `<p class="booking-direct-note">
+                    Having trouble with the calendar?
+                    <a
+                      href="https://cal.com/${escapeHtml(site.calComLink.trim().replace(/^\/+/, ''))}"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      class="booking-direct-link"
+                    >
+                      Book directly on Cal.com <span aria-hidden="true">↗</span>
+                    </a>
+                  </p>`
+                : ''
+            }
           </div>
 
           <div class="call-meta-strip">

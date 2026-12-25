@@ -5,10 +5,17 @@ import { initScrollReveals } from '../ui/reveal';
 import { resizeSmoothScroll } from '../ui/smoothScroll';
 import { initWordmarkFit } from '../ui/wordmarkFit';
 
+interface ServiceProofLink {
+  label: string;
+  href: string;
+}
+
 interface ServiceItem {
   index: string;
   title: string;
   caption: string;
+  deliverables: string;
+  proofLinks?: ServiceProofLink[];
 }
 
 interface FaqItem {
@@ -19,56 +26,81 @@ interface FaqItem {
 const SERVICES: ServiceItem[] = [
   {
     index: '01',
-    title: 'Websites and Updates',
-    caption: 'Fast custom sites and redesigns built to load quick and turn visitors into calls.',
+    title: 'Business websites and online stores',
+    caption:
+      'Custom websites and catalogs that show what you do clearly, load fast on phones, and turn visitors into inquiries.',
+    deliverables: 'Structure, design, responsive build, contact forms, deployment',
+    proofLinks: [
+      { label: 'Snack Catalog', href: '/work/snack-catalog' },
+      { label: 'StudentDiscounts.fyi', href: '/work/studentdiscounts' },
+    ],
   },
   {
     index: '02',
-    title: 'Custom Business Software',
-    caption: 'Internal tools, portals, and CRMs that replace messy spreadsheets.',
+    title: 'Custom software and client portals',
+    caption:
+      'Replace scattered spreadsheets and folders with a simple tool built around how your business actually runs.',
+    deliverables:
+      'Admin dashboards, client portals, record tracking, document handling, role-based access',
+    proofLinks: [{ label: 'JP Associate', href: '/work/jp-associate' }],
   },
   {
     index: '03',
-    title: 'Android Apps',
-    caption: 'Clean mobile apps built from first screen to Play Store launch.',
-  },
-  {
-    index: '04',
-    title: 'Lead Generation and Market Research',
-    caption: 'Verified B2B contact lists and market checks so outreach actually lands.',
+    title: 'Business process automation',
+    caption:
+      'Cut out repetitive admin by syncing forms, spreadsheets, reminders, and daily follow-ups.',
+    deliverables:
+      'Inquiry routing, email and WhatsApp alerts, PDF and sheet parsing, API connections',
   },
 ];
 
+const ADDITIONAL_CAPABILITIES = ['Android apps', 'B2B lead research'];
+
 const FAQS: FaqItem[] = [
+  {
+    question: 'Who will I talk to during the project?',
+    answer:
+      'Directly with me from first call to launch, with no middlemen. We agree on scope upfront and check live progress together every week.',
+  },
   {
     question: 'Do you handle design as well as development?',
     answer:
-      'Yes. I handle layout, visual direction, copy cleanup, and custom code together, or I can work directly from brand guidelines you already have.',
+      'Yes. I handle layout, visual direction, copy cleanup, and custom code together, or build directly from brand guidelines you already have.',
   },
   {
     question: 'What do you need from me to get started?',
     answer:
-      'Just a short summary of your business, who your customers are, and links to any current website or material. We map out the rest together on our first call.',
-  },
-  {
-    question: 'How do we work together during the project?',
-    answer:
-      'You work directly with me from day one with no account managers in between. We lock in the scope upfront, check progress every week, and review live staging links at each step.',
+      'I need your core copy, photos or brand assets, timely feedback during reviews, and access to any hosting or domain accounts needed for launch.',
   },
   {
     question: 'How do you price projects?',
     answer:
-      'Every build is quoted as a fixed price in INR or USD after our initial call, so you know the exact cost and deliverables before any work begins.',
+      'Pricing depends on the scope, pages, and integrations involved. After our discovery call, I send a clear fixed-price quote before any work begins.',
   },
   {
     question: 'How long does a typical build take?',
     answer:
-      'Focused business websites usually take 2 to 4 weeks. Custom portals, software tools, and Android apps usually run 4 to 8 weeks depending on scope.',
+      'Websites typically take 2 to 4 weeks, and custom tools or client portals typically run 4 to 8 weeks. These ranges depend on scope, feedback speed, and integrations.',
   },
   {
-    question: 'What happens after launch?',
+    question: 'Who owns the code after final payment?',
     answer:
-      'You get full source code ownership, production deployment setup, and a clear walkthrough. Whenever you need updates or new features later, I stay one message away.',
+      'After final payment, you get the full code repository, live access, and setup notes. Third-party services like Supabase or Vercel stay under your own accounts and their terms.',
+  },
+  {
+    question: 'What post-launch support is included?',
+    answer:
+      'Bug fixes and small adjustments right after launch are included. New features, extra pages, or ongoing updates later are quoted separately.',
+  },
+  {
+    question: 'Can you improve an existing website or tool?',
+    answer:
+      'Yes. Several builds, including JP Associate, started by upgrading what was already live rather than starting over.',
+  },
+  {
+    question: 'Do you work with businesses outside Vadodara or India?',
+    answer:
+      'Yes. Projects run smoothly over Google Meet, email, and clear async updates.',
   },
 ];
 
@@ -159,46 +191,88 @@ export function createHomePage(): {
     .map(
       (project, idx) => `
       <div class="works-card-slot">
-        <a
-          href="/work/${escapeHtml(project.slug)}"
+        <article
           class="work-card reveal-card"
           style="--reveal-delay: ${idx * 90}ms"
         >
-          <div class="works-card-media">
-            ${renderProjectPreview(project)}
-            <div class="works-card-scrim" aria-hidden="true">
-              <span class="works-card-mark">${escapeHtml(project.title)}</span>
+          <a
+            href="/work/${escapeHtml(project.slug)}"
+            class="work-card-main-link"
+          >
+            <div class="works-card-media">
+              ${renderProjectPreview(project)}
+              <div class="works-card-scrim" aria-hidden="true">
+                <span class="works-card-mark">${escapeHtml(project.title)}</span>
+              </div>
             </div>
-          </div>
-          <div class="work-card-bottom">
             <div class="work-meta">
               <span class="work-index">${escapeHtml(project.index)}</span>
               <h3 class="work-title">${escapeHtml(project.title)}</h3>
               <p class="work-subtitle">${escapeHtml(project.subtitle)}</p>
             </div>
-            <span class="works-corner-icon" aria-hidden="true">
-              <span class="corner-plus">+</span>
-              <span class="corner-arrow">↗</span>
-            </span>
+          </a>
+          <div class="work-card-actions">
+            <a
+              href="/work/${escapeHtml(project.slug)}"
+              class="work-action-primary"
+              aria-label="View case study: ${escapeHtml(project.title)}"
+            >
+              ${renderRollSpan('View case study →')}
+            </a>
+            ${
+              project.url
+                ? `<a
+                    href="${escapeHtml(project.url)}"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="work-action-live"
+                    aria-label="Open live site for ${escapeHtml(project.title)}"
+                  >
+                    ${renderRollSpan('Live site ↗')}
+                  </a>`
+                : ''
+            }
           </div>
-        </a>
+        </article>
       </div>
     `
     )
     .join('');
 
-  const servicesMarkup = SERVICES.map(
-    (service) => `
+  const servicesMarkup = SERVICES.map((service) => {
+    const proofLinksMarkup = service.proofLinks?.length
+      ? `
+        <span class="service-proof">
+          <span class="service-proof-label">Proof:</span>
+          ${service.proofLinks
+            .map(
+              (proof) =>
+                `<a href="${escapeHtml(proof.href)}" class="service-proof-link">${renderRollSpan(`${proof.label} →`)}</a>`
+            )
+            .join('<span class="service-proof-sep" aria-hidden="true">/</span>')}
+        </span>
+      `
+      : '';
+
+    return `
       <li class="service-row">
         <div class="service-info">
           <span class="service-title">${escapeHtml(service.title)}</span>
           <p class="service-caption">${escapeHtml(service.caption)}</p>
+          <div class="service-meta-row">
+            <span class="service-deliverables">Deliverables: ${escapeHtml(service.deliverables)}</span>
+            ${proofLinksMarkup}
+          </div>
         </div>
         <span class="service-index">${service.index}</span>
         <span class="service-rule reveal-rule" aria-hidden="true"></span>
       </li>
-    `
-  ).join('');
+    `;
+  }).join('');
+
+  const additionalCapabilitiesMarkup = ADDITIONAL_CAPABILITIES.map(
+    (item) => `<span class="services-additional-item">${escapeHtml(item)}</span>`
+  ).join('<span class="hero-tag-dot" aria-hidden="true">&bull;</span>');
 
   const faqsMarkup = FAQS.map((item, idx) => {
     const isOpen = idx === 0;
@@ -279,6 +353,10 @@ export function createHomePage(): {
                 ${payoffSlidesMarkup}
               </div>
             </div>
+
+            <a href="/#works" class="hero-secondary-link">
+              ${renderRollSpan('View selected work ↓')}
+            </a>
           </div>
 
           <div class="hero-right">
@@ -384,6 +462,12 @@ export function createHomePage(): {
           <ul class="services-list">
             ${servicesMarkup}
           </ul>
+          <div class="services-additional">
+            <span class="services-additional-label">ADDITIONAL CAPABILITIES</span>
+            <div class="services-additional-items">
+              ${additionalCapabilitiesMarkup}
+            </div>
+          </div>
         </div>
       </div>
     </section>
@@ -440,7 +524,7 @@ export function createHomePage(): {
               <span>You talk straight to the person building it</span>
             </li>
           </ul>
-          ${renderStartProjectButton('cta-btn', 'START A PROJECT')}
+          ${renderStartProjectButton('cta-btn', 'Book a discovery call')}
         </div>
 
         <div class="cta-whitespace" aria-hidden="true"></div>
