@@ -13,7 +13,9 @@ import { initSmoothScroll, resizeSmoothScroll } from './ui/smoothScroll';
 const appRoot = document.getElementById('app');
 
 if (appRoot) {
-  inject();
+  inject({
+    mode: import.meta.env.MODE === 'production' ? 'production' : 'development',
+  });
   initSmoothScroll();
   document.documentElement.classList.add('is-hero-ready');
 
