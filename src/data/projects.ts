@@ -1,4 +1,4 @@
-export type ProjectSlug = 'studentdiscounts' | 'jp-associate' | 'samplebox';
+export type ProjectSlug = 'studentdiscounts' | 'jp-associate' | 'snack-catalog';
 
 export interface ApproachPoint {
   heading: string;
@@ -122,12 +122,12 @@ export const projects: ProjectItem[] = [
     outcome:
       'Replaced manual spreadsheet work with 3 connected portals serving 648+ families and 1,470+ policies, indexing 500+ PDFs across 3 insurers and 14+ sheets with 6 calculators and automated daily renewal reminders.',
     caption: 'JP Associate: Public advisory site, policy calculators, and client portal.',
-    nextSlug: 'samplebox',
+    nextSlug: 'snack-catalog',
   },
   {
-    slug: 'samplebox',
+    slug: 'snack-catalog',
     index: '[03]',
-    title: 'SampleBox',
+    title: 'Snack Catalog',
     subtitle: 'Product Showcase / Web Build',
     url: 'https://samplebox-two.vercel.app/',
     previewVariant: 'showcase',
@@ -141,7 +141,7 @@ export const projects: ProjectItem[] = [
       'A clean editorial storefront built to highlight real ingredients and straightforward product browsing.',
     brief: [
       'Heritage food brands lose trust online when generic store themes bury real ingredients behind loud popups and slow scripts.',
-      'I built SampleBox as a crisp product showcase pairing plain editorial typography with radial snack photography, clear sourcing facts, and quick category browsing.',
+      'I built Snack Catalog as a crisp product showcase pairing plain editorial typography with radial snack photography, clear sourcing facts, and quick category browsing.',
     ],
     approachTitle: 'How I built it.',
     approachPoints: [
@@ -166,7 +166,7 @@ export const projects: ProjectItem[] = [
     ],
     outcome:
       'Launched a fast, focused brand showcase on Vercel that communicates product quality in seconds and gives the brand room to expand its catalog.',
-    caption: 'SampleBox: Full storefront view framed cleanly without cropped edges.',
+    caption: 'Snack Catalog: Full storefront view framed cleanly without cropped edges.',
     nextSlug: 'studentdiscounts',
   },
 ];

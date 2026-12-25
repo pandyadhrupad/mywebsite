@@ -258,12 +258,18 @@ export function createHomePage(): {
             <p class="hero-statement">
               I turn how good a brand is<br class="hero-br" />
               into how good its website<br class="hero-br" />
-              makes it feel
+              makes it feel.
             </p>
 
-            <p class="hero-pitch">
-              Websites, custom software, Android apps, and B2B lead research. Built to cut busywork, look sharp on every screen, and bring in real inquiries.
-            </p>
+            <div class="hero-service-tags" aria-label="Core capabilities">
+              <span>WEBSITES</span>
+              <span class="hero-tag-dot" aria-hidden="true">&bull;</span>
+              <span>CUSTOM SOFTWARE</span>
+              <span class="hero-tag-dot" aria-hidden="true">&bull;</span>
+              <span>ANDROID APPS</span>
+              <span class="hero-tag-dot" aria-hidden="true">&bull;</span>
+              <span>B2B LEADS</span>
+            </div>
 
             <div class="hero-contrast-group" role="region" aria-label="Value propositions">
               <div class="problem-slot">

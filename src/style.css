@@ -652,7 +652,7 @@ html.js-reveal-ready .reveal-rule.is-revealed {
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  margin-bottom: clamp(20px, 2.8vh, 30px);
+  margin-bottom: clamp(18px, 2.5vh, 26px);
   font-size: 13.5px;
   letter-spacing: 0.06em;
   line-height: 1.3;
@@ -671,7 +671,7 @@ html.js-reveal-ready .reveal-rule.is-revealed {
 }
 
 .hero-statement {
-  margin: 0 0 clamp(12px, 1.8vh, 20px);
+  margin: 0;
   font-size: clamp(1.6rem, 3vw, 2.7rem);
   font-weight: 400;
   line-height: 1.12;
@@ -690,20 +690,33 @@ html.js-reveal-ready .reveal-rule.is-revealed {
   }
 }
 
-.hero-pitch {
-  margin: 0 0 clamp(14px, 2vh, 24px);
-  max-width: 56ch;
-  font-size: clamp(0.96875rem, 1.05vw, 1.0625rem);
-  line-height: 1.48;
+.hero-service-tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 18px;
+  margin-top: clamp(14px, 2vh, 20px);
+  font-size: 13.5px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
   color: var(--ink-muted);
+}
+
+.hero-tag-dot {
+  color: var(--cta-accent);
+  line-height: 1;
 }
 
 .hero-contrast-group {
   width: 100%;
+  max-width: 560px;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  margin-top: 0;
+  border-top: 1px solid var(--border);
+  padding-top: clamp(16px, 2.2vh, 22px);
+  margin-top: clamp(18px, 2.4vh, 26px);
 }
 
 .problem-slot {
@@ -718,7 +731,7 @@ html.js-reveal-ready .reveal-rule.is-revealed {
 .problem-slide {
   grid-area: 1 / 1;
   align-self: start;
-  font-size: clamp(1.2rem, 1.9vw, 1.65rem);
+  font-size: clamp(1rem, 1.4vw, 1.35rem);
   font-weight: 400;
   letter-spacing: -0.02em;
   line-height: 1.2;
@@ -765,10 +778,10 @@ html.js-reveal-ready .reveal-rule.is-revealed {
 .payoff-slide {
   grid-area: 1 / 1;
   align-self: start;
-  font-size: clamp(1.65rem, 3.2vw, 2.85rem);
-  font-weight: 500;
-  letter-spacing: -0.04em;
-  line-height: 1.08;
+  font-size: clamp(1.35rem, 2.2vw, 2rem);
+  font-weight: 600;
+  letter-spacing: -0.035em;
+  line-height: 1.1;
   color: var(--ink);
   opacity: 0;
   visibility: hidden;

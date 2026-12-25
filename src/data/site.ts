@@ -36,6 +36,6 @@ export const site: SiteConfig = {
     linkedin: 'https://www.linkedin.com/in/dhrupadpandya/',
     github: 'https://github.com/pandyadhrupad',
   },
-  calComLink: '',
+  calComLink: 'dhrupad-pandya/30min',
   formEndpoint: '',
 };

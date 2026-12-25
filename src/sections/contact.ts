@@ -256,10 +256,15 @@ function mountCalComEmbed(container: HTMLElement, calLink: string): void {
       if (!cal.loaded) {
         cal.ns = {};
         cal.q = cal.q || [];
-        const script = document.createElement('script');
-        script.src = 'https://app.cal.com/embed/embed.js';
-        script.async = true;
-        document.head.appendChild(script);
+        const existingScript = document.querySelector<HTMLScriptElement>(
+          'script[src="https://app.cal.com/embed/embed.js"]',
+        );
+        if (!existingScript) {
+          const script = document.createElement('script');
+          script.src = 'https://app.cal.com/embed/embed.js';
+          script.async = true;
+          document.head.appendChild(script);
+        }
         cal.loaded = true;
       }
       if (args[0] === 'init') {
@@ -274,6 +279,8 @@ function mountCalComEmbed(container: HTMLElement, calLink: string): void {
           cal.ns[namespace] = cal.ns[namespace] || api;
           cal.ns[namespace].q = cal.ns[namespace].q || [];
           cal.ns[namespace].q.push(args);
+          cal.q = cal.q || [];
+          cal.q.push(['initNamespace', namespace]);
         } else {
           cal.q?.push(args);
         }
@@ -284,7 +291,9 @@ function mountCalComEmbed(container: HTMLElement, calLink: string): void {
     w.Cal = calFn;
   }
 
-  w.Cal('init', 'booking', { origin: 'https://cal.com' });
+  if (!w.Cal.ns?.booking) {
+    w.Cal('init', 'booking', { origin: 'https://cal.com' });
+  }
   const nsApi = w.Cal.ns?.booking ?? w.Cal;
   nsApi('inline', {
     elementOrSelector: '#cal-inline-embed',
