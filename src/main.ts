@@ -1,3 +1,4 @@
+import { inject } from '@vercel/analytics';
 import './style.css';
 import { createFooter } from './components/footer';
 import { createHeader } from './components/header';
@@ -12,6 +13,7 @@ import { initSmoothScroll, resizeSmoothScroll } from './ui/smoothScroll';
 const appRoot = document.getElementById('app');
 
 if (appRoot) {
+  inject();
   initSmoothScroll();
   document.documentElement.classList.add('is-hero-ready');
 
