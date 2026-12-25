@@ -246,8 +246,115 @@ declare global {
   }
 }
 
-function mountCalComEmbed(container: HTMLElement, calLink: string): void {
-  container.innerHTML = `<div id="cal-inline-embed" class="cal-inline-mount"></div>`;
+function mountCalComEmbed(container: HTMLElement, calLink: string): () => void {
+  container.classList.add('is-cal-embed');
+
+  const cleanCalLink = calLink.replace(/^\/+/, '');
+  const directCalUrl = cleanCalLink.startsWith('http')
+    ? cleanCalLink
+    : `https://cal.com/${cleanCalLink}`;
+
+  const skeletonCells = Array.from({ length: 35 }, () => `<span class="cal-skeleton-cell"></span>`).join('');
+
+  container.innerHTML = `
+    <div class="cal-embed-shell">
+      <div class="cal-loading" role="status" aria-live="polite">
+        <div class="cal-loading-status">
+          <span class="cal-loading-dot" aria-hidden="true"></span>
+          <span class="cal-loading-text">Loading calendar...</span>
+        </div>
+
+        <div class="cal-skeleton" aria-hidden="true">
+          <div class="cal-skeleton-head">
+            <span class="cal-skeleton-title"></span>
+            <div class="cal-skeleton-nav">
+              <span class="cal-skeleton-pill"></span>
+              <span class="cal-skeleton-pill"></span>
+            </div>
+          </div>
+          <div class="cal-skeleton-grid">
+            ${skeletonCells}
+          </div>
+        </div>
+
+        <a
+          href="${escapeHtml(directCalUrl)}"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="cal-fallback-link"
+        >
+          Taking too long? Open Cal.com directly <span aria-hidden="true">↗</span>
+        </a>
+      </div>
+
+      <div id="cal-inline-embed" class="cal-inline-mount"></div>
+    </div>
+  `;
+
+  const shell = container.querySelector<HTMLElement>('.cal-embed-shell');
+  const loadingOverlay = container.querySelector<HTMLElement>('.cal-loading');
+  const mountEl = container.querySelector<HTMLElement>('#cal-inline-embed');
+
+  let disposed = false;
+  let isReady = false;
+  let observedIframe: HTMLIFrameElement | null = null;
+  let observer: MutationObserver | null = null;
+  let fallbackTimer: number | undefined;
+
+  const cleanupTracking = () => {
+    if (observer) {
+      observer.disconnect();
+      observer = null;
+    }
+    if (observedIframe) {
+      observedIframe.removeEventListener('load', onIframeLoad);
+      observedIframe = null;
+    }
+    if (fallbackTimer !== undefined) {
+      window.clearTimeout(fallbackTimer);
+      fallbackTimer = undefined;
+    }
+  };
+
+  const markReady = () => {
+    if (disposed || isReady) return;
+    isReady = true;
+    shell?.classList.add('is-ready');
+    loadingOverlay?.setAttribute('aria-hidden', 'true');
+    cleanupTracking();
+  };
+
+  const onIframeLoad = () => {
+    markReady();
+  };
+
+  const attachIframeLoad = (iframe: HTMLIFrameElement) => {
+    if (disposed || isReady || observedIframe === iframe) return;
+    if (observedIframe) {
+      observedIframe.removeEventListener('load', onIframeLoad);
+    }
+    observedIframe = iframe;
+    iframe.addEventListener('load', onIframeLoad, { once: true });
+  };
+
+  if (mountEl) {
+    const existingIframe = mountEl.querySelector('iframe');
+    if (existingIframe) {
+      attachIframeLoad(existingIframe);
+    }
+
+    observer = new MutationObserver(() => {
+      const iframe = mountEl.querySelector('iframe');
+      if (iframe) {
+        attachIframeLoad(iframe);
+      }
+    });
+    observer.observe(mountEl, { childList: true, subtree: true });
+  }
+
+  fallbackTimer = window.setTimeout(() => {
+    markReady();
+  }, 8000);
 
   const w = window;
   if (!w.Cal) {
@@ -317,6 +424,17 @@ function mountCalComEmbed(container: HTMLElement, calLink: string): void {
       },
     },
   });
+  nsApi('on', {
+    action: 'linkReady',
+    callback: () => {
+      markReady();
+    },
+  });
+
+  return () => {
+    disposed = true;
+    cleanupTracking();
+  };
 }
 
 export function createContactPage(): {
@@ -452,9 +570,10 @@ export function createContactPage(): {
   // Booking widget mount
   const widgetRoot = main.querySelector<HTMLElement>('#booking-widget-root')!;
   const trimmedCalLink = site.calComLink.trim();
+  let cleanupBooking: (() => void) | undefined;
 
   if (trimmedCalLink) {
-    mountCalComEmbed(widgetRoot, trimmedCalLink);
+    cleanupBooking = mountCalComEmbed(widgetRoot, trimmedCalLink);
   } else {
     mountCustomBookingFlow(widgetRoot);
   }
@@ -464,6 +583,7 @@ export function createContactPage(): {
   return {
     element: main,
     cleanup: () => {
+      cleanupBooking?.();
       window.clearInterval(clockTimer);
       if (copyResetTimer !== undefined) {
         window.clearTimeout(copyResetTimer);

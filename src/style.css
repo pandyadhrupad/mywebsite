@@ -1968,8 +1968,136 @@ html.js-reveal-ready .reveal-rule.is-revealed {
   background-color: var(--bg);
 }
 
+.booking-widget-root.is-cal-embed {
+  border: none;
+  border-radius: 0;
+  background-color: transparent;
+}
+
+.cal-embed-shell {
+  position: relative;
+  min-height: 620px;
+  background: #FFFCFA;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
 .cal-inline-mount {
-  min-height: 520px;
+  min-height: 620px;
+  width: 100%;
+}
+
+.cal-loading {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  padding: 32px;
+  background: #FFFCFA;
+  z-index: 2;
+  transition: opacity 280ms ease;
+}
+
+.cal-embed-shell.is-ready .cal-loading {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.cal-loading-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--ink-muted);
+}
+
+.cal-loading-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background-color: var(--cta-accent);
+  flex-shrink: 0;
+  animation: calPulse 1.4s ease-in-out infinite;
+}
+
+.cal-skeleton {
+  width: min(100%, 400px);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 18px;
+  background: #FFFCFA;
+}
+
+.cal-skeleton-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+
+.cal-skeleton-title {
+  width: 112px;
+  height: 12px;
+  border-radius: 4px;
+  background-color: var(--surface-tint);
+  animation: calPulse 1.4s ease-in-out infinite;
+}
+
+.cal-skeleton-nav {
+  display: flex;
+  gap: 8px;
+}
+
+.cal-skeleton-pill {
+  width: 24px;
+  height: 24px;
+  border-radius: 4px;
+  background-color: var(--surface-tint);
+  animation: calPulse 1.4s ease-in-out infinite;
+}
+
+.cal-skeleton-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.cal-skeleton-cell {
+  aspect-ratio: 1 / 0.85;
+  border-radius: 4px;
+  background-color: var(--surface-tint);
+  animation: calPulse 1.4s ease-in-out infinite;
+}
+
+.cal-fallback-link {
+  font-size: 13.5px;
+  color: var(--ink-muted);
+  text-decoration: none;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 2px;
+  transition: color 180ms ease, border-color 180ms ease;
+}
+
+.cal-fallback-link:hover,
+.cal-fallback-link:focus-visible {
+  color: var(--ink);
+  border-bottom-color: var(--ink);
+  outline: none;
+}
+
+@keyframes calPulse {
+  0%,
+  100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 1;
+  }
 }
 
 /* Custom Picker */
@@ -2882,7 +3010,11 @@ html.js-reveal-ready .reveal-rule.is-revealed {
     scroll-behavior: auto;
   }
 
-  .status-dot {
+  .status-dot,
+  .cal-loading-dot,
+  .cal-skeleton-title,
+  .cal-skeleton-pill,
+  .cal-skeleton-cell {
     animation: none !important;
   }
 
@@ -2927,6 +3059,8 @@ html.js-reveal-ready .reveal-rule.is-revealed {
   .faq-icon::before,
   .faq-icon::after,
   .faq-answer-wrap,
+  .cal-loading,
+  .cal-fallback-link,
   .toast {
     transition: none !important;
   }
