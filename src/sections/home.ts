@@ -1,6 +1,6 @@
 import { renderLetsTalkButton, renderRollSpan, renderStartProjectButton } from '../components/buttons';
 import { projects, type ProjectItem } from '../data/projects';
-import { HERO_CONTRAST_PAIRS, mountHome } from '../ui/heroMotion';
+import { mountHome } from '../ui/heroMotion';
 import { initScrollReveals } from '../ui/reveal';
 import { resizeSmoothScroll } from '../ui/smoothScroll';
 import { initWordmarkFit } from '../ui/wordmarkFit';
@@ -303,64 +303,89 @@ export function createHomePage(): {
     `;
   }).join('');
 
-  const problemSlidesMarkup = HERO_CONTRAST_PAIRS.map((pair, idx) => {
-    const isActive = idx === 0;
-    return `
-      <div class="problem-slide${isActive ? ' is-active' : ''}" aria-hidden="${isActive ? 'false' : 'true'}">
-        <span class="problem-phrase">${escapeHtml(pair.problem)}<span class="problem-strike" aria-hidden="true"></span></span>
-      </div>
-    `;
-  }).join('');
-
-  const payoffSlidesMarkup = HERO_CONTRAST_PAIRS.map((pair, idx) => {
-    const isActive = idx === 0;
-    return `<div class="payoff-slide${isActive ? ' is-active' : ''}" aria-hidden="${isActive ? 'false' : 'true'}">${escapeHtml(pair.payoff)}</div>`;
-  }).join('');
-
   main.innerHTML = `
     <section class="hero-section">
       <div class="hero-inner">
-        <div class="hero-upper">
-          <div class="hero-left">
-            <div class="hero-status" aria-label="India local time and project availability">
-              <span class="status-dot" aria-hidden="true"></span>
-              <span class="status-text">
-                INDIA, IST <span id="hero-ist-clock">--:--:--</span> · ACCEPTING PROJECTS
-              </span>
-            </div>
+        <div class="hero-topbar">
+          <div class="hero-status" aria-label="India local time and project availability">
+            <span class="status-dot" aria-hidden="true"></span>
+            <span class="status-text">
+              INDIA, IST <span id="hero-ist-clock">--:--:--</span> · ACCEPTING PROJECTS
+            </span>
+          </div>
+          <span class="hero-coord" aria-hidden="true">VADODARA, IN · DIRECT BUILDER</span>
+        </div>
 
+        <div class="hero-stage">
+          <div class="hero-head">
             <p class="hero-statement">
-              I turn how good a brand is<br class="hero-br" />
-              into how good its website<br class="hero-br" />
-              makes it feel.
+              I turn how good a business is<br class="hero-br" />
+              into software, sites, and<br class="hero-br" />
+              systems that prove it.
             </p>
 
             <div class="hero-service-tags" aria-label="Core capabilities">
               <span>WEBSITES</span>
               <span class="hero-tag-dot" aria-hidden="true">&bull;</span>
               <span>CUSTOM SOFTWARE</span>
-              <span class="hero-tag-dot" aria-hidden="true">&bull;</span>
+              <span class="hero-tag-dot hero-tag-dot--split" aria-hidden="true">&bull;</span>
+              <span class="hero-tags-break" aria-hidden="true"></span>
               <span>ANDROID APPS</span>
               <span class="hero-tag-dot" aria-hidden="true">&bull;</span>
               <span>B2B LEADS</span>
             </div>
-
-            <div class="hero-contrast-group" role="region" aria-label="Value propositions">
-              <div class="problem-slot">
-                ${problemSlidesMarkup}
-              </div>
-              <div class="kinetic-slot">
-                ${payoffSlidesMarkup}
-              </div>
-            </div>
-
-            <a href="/#works" class="hero-secondary-link">
-              ${renderRollSpan('View selected work ↓')}
-            </a>
           </div>
 
-          <div class="hero-right">
-            ${renderLetsTalkButton('hero', 'hero-cta', 'hero-lets-talk')}
+          <div class="hero-divider-row" aria-hidden="true">
+            <span class="hero-divider-solid"></span>
+            <span class="hero-drafting-bridge">
+              <span class="hero-drafting-line"></span>
+              <svg
+                class="hero-drafting-arrow"
+                width="10"
+                height="10"
+                viewBox="0 0 10 10"
+                fill="none"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <path
+                  d="M1 5H8.5M5.5 2L8.5 5L5.5 8"
+                  stroke="currentColor"
+                  stroke-width="1.2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+              </svg>
+            </span>
+          </div>
+
+          <div class="hero-foot">
+            <div class="hero-supporting-block">
+              <p class="hero-supporting-lead">No bloated templates or slow handoffs.</p>
+              <p class="hero-supporting-strong">Clean software and fast sites built to convert.</p>
+            </div>
+
+            <div class="hero-actions-row">
+              <a href="/#works" class="hero-secondary-link">
+                ${renderRollSpan('View selected work ↓')}
+              </a>
+            </div>
+          </div>
+
+          <div class="hero-cta-cell">
+            <div class="hero-cta-anchor">
+              <div class="hero-cta-stage">
+                <svg class="hero-orbital-ring" viewBox="0 0 220 220" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                  <circle cx="110" cy="110" r="102" stroke="currentColor" stroke-opacity="0.2" stroke-dasharray="3 5" />
+                  <line x1="110" y1="2" x2="110" y2="12" stroke="currentColor" stroke-opacity="0.45" stroke-width="1.2" />
+                  <line x1="110" y1="208" x2="110" y2="218" stroke="currentColor" stroke-opacity="0.45" stroke-width="1.2" />
+                  <line x1="2" y1="110" x2="12" y2="110" stroke="currentColor" stroke-opacity="0.45" stroke-width="1.2" />
+                  <line x1="208" y1="110" x2="218" y2="110" stroke="currentColor" stroke-opacity="0.45" stroke-width="1.2" />
+                </svg>
+                ${renderLetsTalkButton('hero', 'hero-cta', 'hero-lets-talk')}
+              </div>
+              <span class="hero-cta-caption">30-MIN DISCOVERY CALL</span>
+            </div>
           </div>
         </div>
 
