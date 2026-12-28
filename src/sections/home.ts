@@ -1,5 +1,10 @@
-import { renderLetsTalkButton, renderRollSpan, renderStartProjectButton } from '../components/buttons';
-import { projects, type ProjectItem } from '../data/projects';
+import {
+  escapeHtml,
+  renderLetsTalkButton,
+  renderRollSpan,
+  renderStartProjectButton,
+} from '../components/buttons';
+import { getFeaturedProject, projects, type ProjectItem } from '../data/projects';
 import { mountHome } from '../ui/heroMotion';
 import { initScrollReveals } from '../ui/reveal';
 import { resizeSmoothScroll } from '../ui/smoothScroll';
@@ -42,7 +47,10 @@ const SERVICES: ServiceItem[] = [
       'Replace scattered spreadsheets and folders with a simple tool built around how your business actually runs.',
     deliverables:
       'Admin dashboards, client portals, record tracking, document handling, role-based access',
-    proofLinks: [{ label: 'JP Associate', href: '/work/jp-associate' }],
+    proofLinks: [
+      { label: 'Premi Brasscom PWA', href: '/work/premi-brasscom-pwa' },
+      { label: 'JP Associate', href: '/work/jp-associate' },
+    ],
   },
   {
     index: '03',
@@ -104,15 +112,6 @@ const FAQS: FaqItem[] = [
   },
 ];
 
-function escapeHtml(value: string): string {
-  return value
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
-}
-
 function renderWireframeSvg(variant: ProjectItem['previewVariant']): string {
   if (variant === 'directory') {
     return `
@@ -173,9 +172,15 @@ function renderWireframeSvg(variant: ProjectItem['previewVariant']): string {
   `;
 }
 
-function renderProjectPreview(project: ProjectItem): string {
+function renderProjectPreview(project: ProjectItem, classPrefix = 'work-preview-img'): string {
   if (project.image) {
-    return `<img src="${escapeHtml(project.image)}" alt="${escapeHtml(project.title)} preview" class="work-preview-img work-preview-img--${project.imageFit}" loading="lazy" />`;
+    const dims = [
+      project.imageWidth ? `width="${project.imageWidth}"` : '',
+      project.imageHeight ? `height="${project.imageHeight}"` : '',
+    ]
+      .filter(Boolean)
+      .join(' ');
+    return `<img src="${escapeHtml(project.image)}" alt="${escapeHtml(project.title)} preview" ${dims} class="${classPrefix} ${classPrefix}--${project.imageFit}" loading="lazy" />`;
   }
   return renderWireframeSvg(project.previewVariant);
 }
@@ -186,6 +191,19 @@ export function createHomePage(): {
 } {
   const main = document.createElement('main');
   main.className = 'home-page';
+
+  const featuredProject = getFeaturedProject();
+
+  const featuredMetricsMarkup = (featuredProject.featuredMetrics ?? [])
+    .map(
+      (metric) => `
+        <div class="featured-metric-cell" role="listitem">
+          <span class="featured-metric-value">${escapeHtml(metric.value)}</span>
+          <span class="featured-metric-label">${escapeHtml(metric.label)}</span>
+        </div>
+      `
+    )
+    .join('');
 
   const worksMarkup = projects
     .map(
@@ -199,7 +217,7 @@ export function createHomePage(): {
             href="/work/${escapeHtml(project.slug)}"
             class="work-card-main-link"
           >
-            <div class="works-card-media">
+            <div class="works-card-media works-card-media--${project.imageFit}">
               ${renderProjectPreview(project)}
               <div class="works-card-scrim" aria-hidden="true">
                 <span class="works-card-mark">${escapeHtml(project.title)}</span>
@@ -209,6 +227,7 @@ export function createHomePage(): {
               <span class="work-index">${escapeHtml(project.index)}</span>
               <h3 class="work-title">${escapeHtml(project.title)}</h3>
               <p class="work-subtitle">${escapeHtml(project.subtitle)}</p>
+              <p class="work-card-copy">${escapeHtml(project.cardCopy)}</p>
             </div>
           </a>
           <div class="work-card-actions">
@@ -219,19 +238,34 @@ export function createHomePage(): {
             >
               ${renderRollSpan('View case study →')}
             </a>
-            ${
-              project.url
-                ? `<a
-                    href="${escapeHtml(project.url)}"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    class="work-action-live"
-                    aria-label="Open live site for ${escapeHtml(project.title)}"
-                  >
-                    ${renderRollSpan('Live site ↗')}
-                  </a>`
-                : ''
-            }
+            <div class="work-card-external-links">
+              ${
+                project.url
+                  ? `<a
+                      href="${escapeHtml(project.url)}"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      class="work-action-live"
+                      aria-label="Open live app for ${escapeHtml(project.title)}"
+                    >
+                      ${renderRollSpan('Open live app ↗')}
+                    </a>`
+                  : ''
+              }
+              ${
+                project.repoUrl
+                  ? `<a
+                      href="${escapeHtml(project.repoUrl)}"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      class="work-action-live work-action-repo"
+                      aria-label="GitHub repo for ${escapeHtml(project.title)}"
+                    >
+                      ${renderRollSpan('GitHub repo ↗')}
+                    </a>`
+                  : ''
+              }
+            </div>
           </div>
         </article>
       </div>
@@ -400,53 +434,62 @@ export function createHomePage(): {
         <div class="section-rule reveal-rule"></div>
       </div>
       <div class="container">
-        <div class="featured-eyebrow">FEATURED CASE STUDY · VADODARA, GUJARAT</div>
-        <div class="reveal-wrap">
-          <p class="featured-lead reveal-line">
-            JP Associate started as a plain one-page site for a family insurance and wealth firm in Vadodara. Hundreds of policy PDFs sat in random folders, renewals got missed, and every client lookup meant digging through Excel. I rebuilt it into one web app with a public site, a client vault, and an admin CRM that reads 500+ PDFs right in the browser.
-          </p>
-        </div>
+        <div class="featured-layout">
+          <div class="featured-copy-col">
+            <div class="featured-eyebrow">${escapeHtml(featuredProject.featuredEyebrow ?? 'FEATURED CASE STUDY')}</div>
+            <div class="reveal-wrap">
+              <h2 class="featured-title reveal-line">${escapeHtml(featuredProject.title)}</h2>
+            </div>
+            <div class="reveal-wrap">
+              <p class="featured-lead reveal-line">${escapeHtml(featuredProject.cardCopy)}</p>
+            </div>
+            <div class="featured-actions">
+              <a href="/work/${escapeHtml(featuredProject.slug)}" class="featured-action-primary">
+                ${renderRollSpan('View case study →')}
+              </a>
+              ${
+                featuredProject.url
+                  ? `<a
+                      href="${escapeHtml(featuredProject.url)}"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      class="featured-action-secondary"
+                    >
+                      ${renderRollSpan('Open live app ↗')}
+                    </a>`
+                  : ''
+              }
+              ${
+                featuredProject.repoUrl
+                  ? `<a
+                      href="${escapeHtml(featuredProject.repoUrl)}"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      class="featured-action-secondary"
+                    >
+                      ${renderRollSpan('GitHub repo ↗')}
+                    </a>`
+                  : ''
+              }
+            </div>
+          </div>
 
-        <div class="featured-metrics" role="list" aria-label="JP Associate project metrics">
-          <div class="featured-metric-cell" role="listitem">
-            <span class="featured-metric-value">3 Portals</span>
-            <span class="featured-metric-label">Public site, client vault, admin CRM</span>
-          </div>
-          <div class="featured-metric-cell" role="listitem">
-            <span class="featured-metric-value">500+ PDFs</span>
-            <span class="featured-metric-label">Parsed locally in browser</span>
-          </div>
-          <div class="featured-metric-cell" role="listitem">
-            <span class="featured-metric-value">3 Insurers</span>
-            <span class="featured-metric-label">LIC, Star Health, Tata AIA</span>
-          </div>
-          <div class="featured-metric-cell" role="listitem">
-            <span class="featured-metric-value">6 Calculators</span>
-            <span class="featured-metric-label">Policy and financial tools</span>
-          </div>
-          <div class="featured-metric-cell" role="listitem">
-            <span class="featured-metric-value">14+ Sheets</span>
-            <span class="featured-metric-label">Excel ledgers cleaned up</span>
-          </div>
-          <div class="featured-metric-cell" role="listitem">
-            <span class="featured-metric-value">365 Days/Yr</span>
-            <span class="featured-metric-label">Automated renewal alerts</span>
-          </div>
-        </div>
-
-        <div class="featured-actions">
-          <a href="/work/jp-associate" class="featured-action-primary">
-            ${renderRollSpan('Read full case study →')}
-          </a>
           <a
-            href="https://jpassociate.in"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="featured-action-secondary"
+            href="/work/${escapeHtml(featuredProject.slug)}"
+            class="featured-media-link"
+            aria-label="View case study: ${escapeHtml(featuredProject.title)}"
           >
-            ${renderRollSpan('Visit jpassociate.in ↗')}
+            <div class="featured-media-frame featured-media-frame--${featuredProject.imageFit}">
+              ${renderProjectPreview(featuredProject, 'featured-media-img')}
+            </div>
           </a>
         </div>
+
+        ${
+          featuredMetricsMarkup
+            ? `<div class="featured-metrics" role="list" aria-label="${escapeHtml(featuredProject.title)} project metrics">${featuredMetricsMarkup}</div>`
+            : ''
+        }
       </div>
     </section>
 
